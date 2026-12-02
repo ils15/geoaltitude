@@ -12,6 +12,7 @@ import { ThemeToggle } from './components/ThemeToggle';
 import { Logo } from './components/Logo';
 import { HgeoResult } from './lib/api';
 import { readShareHash } from './lib/project';
+import { isModeloAtual, parseHgeoModel } from './lib/hgeoModel';
 import {
   Globe2,
   UploadCloud,
@@ -41,6 +42,30 @@ const HASH_FROM_TAB: Record<Tab, string> = {
   convert: '#/conversoes',
   about: '#/entenda',
 };
+
+/**
+ * Badge de proveniência do histórico: `2025`, `2020` ou `?`.
+ * Derivado exclusivamente de `modelo` (nunca apaga o item); `?` indica
+ * modelo legado sem ano (ex.: `hgeoHNOR_IMBITUBA`).
+ */
+function ModelBadge({ modelo }: { modelo?: string | null }) {
+  const meta = parseHgeoModel(modelo);
+  const atual = isModeloAtual(modelo);
+  const tone = atual
+    ? 'border-ibge-green/30 bg-ibge-green/15 text-ibge-green'
+    : meta.versao
+      ? 'border-amber-300 bg-amber-50 text-amber-800 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200'
+      : 'border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-500 dark:bg-slate-700 dark:text-slate-100';
+  return (
+    <span
+      className={`inline-flex min-w-9 items-center justify-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${tone}`}
+      title={meta.raw ? `Modelo: ${meta.raw}` : 'Modelo não informado'}
+      aria-label={meta.versao ? `Modelo hgeoHNOR ${meta.versao}` : 'Modelo não identificado'}
+    >
+      {meta.versao ?? '?'}
+    </span>
+  );
+}
 
 export default function App() {
   const [activeTab, setActiveTabState] = useState<Tab>(() => TAB_FROM_HASH[window.location.hash] ?? 'upload');
@@ -253,7 +278,7 @@ export default function App() {
 
               <div>
                 {results.length > 0 ? (
-                  <ResultsView results={results} onImportResults={setResults} />
+                  <ResultsView results={results} onResultsChange={setResults} />
                 ) : (
                   <EmptyState
                     icon={<UploadCloud className="w-8 h-8 text-slate-300" />}
@@ -285,11 +310,11 @@ export default function App() {
                 </div>
                 <div className="lg:col-span-7">
                   {results.length === 1 ? (
-                    <ResultsView results={results} onImportResults={setResults} />
+                    <ResultsView results={results} onResultsChange={setResults} />
                   ) : (
                     <EmptyState
                       icon={<Calculator className="w-8 h-8 text-slate-300" />}
-                      message="Busque um endereço ou insira coordenadas para calcular a altitude ortométrica (H) com o modelo geoidal."
+                      message="Busque um endereço ou insira coordenadas para calcular a altitude normal (H) com o quase-geoide oficial do IBGE."
                     />
                   )}
                 </div>
@@ -342,7 +367,8 @@ export default function App() {
                     <th className="px-4 py-3">Longitude</th>
                     <th className="px-4 py-3">Alt. Geométrica (h)</th>
                     <th className="px-4 py-3">Ondulação (N)</th>
-                    <th className="px-4 py-3">Alt. Ortométrica (H)</th>
+                    <th className="px-4 py-3">Alt. Normal (H)</th>
+                    <th className="px-4 py-3">Modelo</th>
                     <th className="px-4 py-3 rounded-r-lg text-right">Ação</th>
                   </tr>
                 </thead>
@@ -362,6 +388,9 @@ export default function App() {
                       </td>
                       <td className="px-4 py-3 font-mono font-medium text-ibge-green dark:text-ibge-green">
                         {item.H !== undefined ? `${item.H.toFixed(3)} m` : '-'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <ModelBadge modelo={item.modelo} />
                       </td>
                       <td className="px-4 py-3 text-right">
                         <button
@@ -401,7 +430,7 @@ export default function App() {
               </p>
             </div>
             <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400 max-w-xs">
-              Conversão de altitudes geométricas (h) em ortométricas (H) com o geóide oficial do IBGE e modelos
+              Conversão de altitudes geométricas (h) em normais (H) com o quase-geoide oficial do IBGE e modelos
               globais abertos — processado integralmente no seu navegador, sem armazenar nada.
             </p>
             <p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500">
@@ -417,7 +446,7 @@ export default function App() {
             <ul className="space-y-2 text-xs text-slate-500 dark:text-slate-400">
               <li>
                 <a href="https://servicodados.ibge.gov.br/api/docs/hgeohnor?versao=1" target="_blank" rel="noopener noreferrer" className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors">
-                  Geóide hgeoHNOR / MAPGEO2015 · API IBGE ↗
+                  Modelo hgeoHNOR (IBGE) · API ↗
                 </a>
               </li>
               <li>

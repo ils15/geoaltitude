@@ -22,12 +22,21 @@ import {
   ltmParams,
 } from '../lib/geodesy';
 import { GEOID_MODELS, GeoidModelId, fetchUndulation } from '../lib/geoidModels';
+import { ForaDaGradeError } from '../lib/api';
+import { coverageHint } from '../lib/validation';
 import { fetchTerrainElevation } from '../lib/openServices';
 import { forwardGeocode, ForwardGeocodeResult } from '../lib/geocoding';
 import { errorMessage } from '../lib/errors';
 import { transformItrf2000To2014 } from '../lib/itrf';
 import { CopyChip } from './CopyChip';
 import { gridGroundFactor, gridToGround, groundToGrid } from '../lib/gridGround';
+import {
+  ALTITUDE_NORMAL_LABEL,
+  ONDULACAO_LABEL,
+  ONDULACAO_SUBTITLE,
+  altitudeNormalSubtitle,
+  formatUncertainty,
+} from '../lib/altimetryLabels';
 
 const inputClass =
   'w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg focus:ring-2 focus:ring-ibge-blue focus:border-ibge-blue outline-none transition-all';
@@ -580,7 +589,7 @@ function CoordinatesSection() {
 
 function AltimetrySection() {
   const [hText, setHText] = useState(''); // elipsoidal
-  const [hOrtoText, setHOrtoText] = useState(''); // ortométrica
+  const [hOrtoText, setHOrtoText] = useState(''); // altitude normal (H)
   const [NText, setNText] = useState(''); // ondulação geoidal
 
   const [lookupLat, setLookupLat] = useState('-23.5505');
@@ -609,6 +618,7 @@ function AltimetrySection() {
 
   const Hshown = H ?? Hcalc;
   const hShown = h ?? hCalc;
+  const incertezaFmt = formatUncertainty(lookup.incerteza);
 
   const formatMetersFt = (v: number | null) =>
     v === null ? '—' : `${v.toFixed(3)} m · ${convertLength(v, 'm', 'ft').toFixed(3)} ft`;
@@ -641,7 +651,13 @@ function AltimetrySection() {
         ...resultados.filter((r): r is { modelo: string; N: number; atual: boolean } => r !== null),
       ]);
     } catch (err) {
-      setLookup({ loading: false, error: errorMessage(err) });
+      setLookup({
+        loading: false,
+        error:
+          err instanceof ForaDaGradeError
+            ? coverageHint(err.lat, err.lon)
+            : errorMessage(err),
+      });
     }
   };
 
@@ -681,8 +697,8 @@ function AltimetrySection() {
           Calculadora h ↔ H ↔ N
         </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-          Informe dois valores e o terceiro é calculado: H = h − N. No Brasil N é negativo (geóide abaixo do elipsoide)
-          — mas não no Sul, onde N é positivo.
+          Informe dois valores e o terceiro é calculado: H = h − N. No Brasil N é negativo (quase-geoide abaixo do
+          elipsoide) — mas não no Sul, onde N é positivo.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
@@ -700,7 +716,7 @@ function AltimetrySection() {
           </div>
           <div>
             <label className={labelClass} htmlFor="conv-n">
-              Ondulação geoidal (N)
+              {ONDULACAO_LABEL}
             </label>
             <input
               id="conv-n"
@@ -709,11 +725,12 @@ function AltimetrySection() {
               onChange={(e) => setNText(e.target.value)}
               className={inputClass}
               placeholder="ex.: -19.456"
+              title={ONDULACAO_SUBTITLE}
             />
           </div>
           <div>
             <label className={labelClass} htmlFor="conv-H">
-              Altitude ortométrica (H)
+              {ALTITUDE_NORMAL_LABEL}
             </label>
             <input
               id="conv-H"
@@ -742,7 +759,7 @@ function AltimetrySection() {
           </div>
           <div className="p-3 bg-ibge-green/5 dark:bg-ibge-green/10 rounded-xl border border-ibge-green/20">
             <p className="text-[10px] uppercase tracking-widest font-bold text-ibge-green mb-1 flex items-center justify-between gap-2">
-              H (ortométrica){Hcalc !== null && H === null ? ' · calculada' : ''}
+              H (normal){Hcalc !== null && H === null ? ' · calculada' : ''}
               {Hshown !== null && <CopyChip text={Hshown.toFixed(3)} label="Copiar H" />}
             </p>
             <p className="font-mono font-bold text-ibge-green">{formatMetersFt(Hshown)}</p>
@@ -778,7 +795,7 @@ function AltimetrySection() {
         <div className="space-y-5">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-ibge-blue dark:text-ibge-light-blue mb-2">
-              1 · Ondulação geoidal (N)
+              1 · Ondulação (N)
             </p>
             <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_1fr_1fr_auto] gap-3 items-end">
               <div>
@@ -834,6 +851,11 @@ function AltimetrySection() {
                 Buscar N
               </button>
             </div>
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              <strong>Coordenadas em SIRGAS2000/WGS84.</strong> Coordenadas em SAD69 ou Córrego Alegre devem ser
+              convertidas na sub-aba <strong>Coordenadas</strong> antes da consulta — não há transformação automática
+              nesta seção (decisão D10).
+            </p>
             {lookup.error && <ErrorNote message={lookup.error} />}
             {comparacao && comparacao.length > 1 && (
               <div className="flex flex-wrap items-center gap-2 mt-2">
@@ -859,12 +881,12 @@ function AltimetrySection() {
               <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                 N preenchido na calculadora · <span className="font-mono font-semibold">{lookup.modelo}</span> · fonte:{' '}
                 {lookup.fonte}
-                {lookup.incerteza !== null && lookup.incerteza !== undefined && (
-                  <> · Incerteza: ±{lookup.incerteza.toFixed(2)} m</>
+                {incertezaFmt !== null && (
+                  <> · Incerteza: {incertezaFmt}</>
                 )}{' '}
                 ·{' '}
                 {modelId === 'HGEOHNOR'
-                  ? 'H referida ao RN2015 (Imbituba), realização REALT-2018.'
+                  ? `${altitudeNormalSubtitle(lookup.modelo)}.`
                   : 'MSL do EGM96 (mesma referência de arquivos KML).'}
               </p>
             )}
@@ -956,7 +978,7 @@ function AltimetrySection() {
             </div>
             {dem.error && <ErrorNote message={dem.error} />}
             <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-2">
-              O DEM dá a altitude de terreno (≈ ortométrica): use como H e combine com N para estimar o que o GPS
+              O DEM dá a altitude de terreno (≈ altitude normal): use como H e combine com N para estimar o que o GPS
               mediria (h = H + N).
             </p>
           </div>

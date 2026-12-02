@@ -17,9 +17,10 @@ import {
 } from 'recharts';
 import { TrendingUp, ArrowUp, ArrowDown, Activity, BarChart3 } from 'lucide-react';
 import { haversineDistance, parseFatorConversao } from '../lib/geodesy';
+import { ALTITUDE_NORMAL_LABEL, ONDULACAO_LABEL, ONDULACAO_SUBTITLE } from '../lib/altimetryLabels';
 
-const N_COLOR_NEGATIVE = '#00a1e4'; // N < 0 (geóide abaixo do elipsoide)
-const N_COLOR_POSITIVE = '#fdb913'; // N ≥ 0 (geóide acima do elipsoide)
+const N_COLOR_NEGATIVE = '#00a1e4'; // N < 0 (quase-geoide abaixo do elipsoide)
+const N_COLOR_POSITIVE = '#fdb913'; // N ≥ 0 (quase-geoide acima do elipsoide)
 
 // ===== Tooltips (escopo de módulo: componentes estáveis, fora do render) =====
 
@@ -50,7 +51,7 @@ function ProfileTooltip({ active, payload }: TooltipProps) {
           <span className="font-mono font-bold">{data.distanceKm.toFixed(2)} km</span>
         </p>
         <p>
-          <span className="text-ibge-green">Altitude Ortométrica (H):</span>{' '}
+          <span className="text-ibge-green">{ALTITUDE_NORMAL_LABEL}:</span>{' '}
           <span className="font-mono font-bold">{(data.H ?? 0).toFixed(3)}m</span>
         </p>
         <p>
@@ -58,7 +59,7 @@ function ProfileTooltip({ active, payload }: TooltipProps) {
           <span className="font-mono font-bold">{(data.h ?? 0).toFixed(3)}m</span>
         </p>
         <p>
-          <span className="text-ibge-blue">Ondulação Geoidal (N):</span>{' '}
+          <span className="text-ibge-blue">{ONDULACAO_LABEL}:</span>{' '}
           <span className="font-mono font-bold">{(data.N ?? 0).toFixed(3)}m</span>
         </p>
       </div>
@@ -73,10 +74,12 @@ function DiscrepancyTooltip({ active, payload }: TooltipProps) {
     <div className="bg-white dark:bg-slate-900 p-3 rounded-lg shadow-xl border border-slate-200 dark:border-slate-800 text-xs">
       <p className="font-bold mb-1 text-slate-900 dark:text-white">{data.name}</p>
       <p>
-        <span className="text-ibge-blue">Ondulação (N):</span>{' '}
+        <span className="text-ibge-blue">{ONDULACAO_LABEL}:</span>{' '}
         <span className="font-mono font-bold">{(data.N ?? 0).toFixed(3)} m</span>
       </p>
-      <p className="text-slate-400 mt-1">h − H = N · a discrepância entre o elipsoide e o nível médio do mar</p>
+      <p className="text-slate-400 mt-1">
+        {ONDULACAO_SUBTITLE} · N = h − H · a discrepância entre o elipsoide e o quase-geoide
+      </p>
     </div>
   );
 }
@@ -131,7 +134,7 @@ export function StatsDashboard({ results }: { results: HgeoResult[] }) {
         <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm transition-all hover:shadow-md">
           <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400 mb-2">
             <Activity className="w-4 h-4" />
-            <span className="text-xs font-semibold uppercase tracking-wider">Média Ortométrica (H)</span>
+            <span className="text-xs font-semibold uppercase tracking-wider">Média {ALTITUDE_NORMAL_LABEL}</span>
           </div>
           <p className="text-2xl font-bold text-ibge-green">
             {avgH.toFixed(2)} <span className="text-sm font-normal text-slate-500">m</span>
@@ -233,7 +236,7 @@ export function StatsDashboard({ results }: { results: HgeoResult[] }) {
                   <Legend verticalAlign="top" height={24} iconType="line" wrapperStyle={{ fontSize: 10 }} />
                   <Area
                     type="monotone"
-                    name="Altitude Ortométrica (H)"
+                    name={ALTITUDE_NORMAL_LABEL}
                     dataKey="H"
                     fill="url(#hProfileFill)"
                     stroke="#00a859"
@@ -257,7 +260,7 @@ export function StatsDashboard({ results }: { results: HgeoResult[] }) {
                 </ComposedChart>
               </ResponsiveContainer>
               <p className="text-[9px] uppercase tracking-widest font-bold text-ibge-blue dark:text-ibge-light-blue px-3 py-0.5">
-                Discrepância ao longo do traçado: ondulação geoidal N = h − H (m) · mesma distância
+                Discrepância ao longo do traçado: ondulação N = h − H (m) · mesma distância
               </p>
               {/* Faixa de N com escala própria — a discrepância é o protagonista */}
               <ResponsiveContainer width="100%" height="33%">
@@ -331,7 +334,7 @@ export function StatsDashboard({ results }: { results: HgeoResult[] }) {
                 />
                 <Tooltip content={<DiscrepancyTooltip />} cursor={{ fill: 'rgba(0,74,142,0.06)' }} />
                 <ReferenceLine y={0} stroke="#64748b" strokeOpacity={0.5} />
-                <Bar name="Ondulação geoidal (N)" dataKey="N" radius={[3, 3, 0, 0]} maxBarSize={44}>
+                <Bar name={ONDULACAO_LABEL} dataKey="N" radius={[3, 3, 0, 0]} maxBarSize={44}>
                   {profileData.map((entry, i) => (
                     <Cell key={i} fill={(entry.N ?? 0) >= 0 ? N_COLOR_POSITIVE : N_COLOR_NEGATIVE} fillOpacity={0.9} />
                   ))}
@@ -345,7 +348,7 @@ export function StatsDashboard({ results }: { results: HgeoResult[] }) {
           <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed uppercase tracking-widest font-bold">
             Nota Técnica:{' '}
             {viewMode === 'discrepancia'
-              ? 'discrepância altimétrica por ponto: cada barra é a ondulação geoidal N = h − H (azul: geóide abaixo do elipsoide; âmbar: acima). '
+              ? 'discrepância altimétrica por ponto: cada barra é a ondulação N = h − H (azul: quase-geoide abaixo do elipsoide; âmbar: acima). '
               : 'perfil vertical com distância acumulada (km): H (área), h (linha) e, abaixo, a faixa de N com escala própria — a discrepância fica sempre visível, independentemente da amplitude de altitude. '}
           </p>
         </div>

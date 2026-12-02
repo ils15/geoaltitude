@@ -1,15 +1,36 @@
 import { useState, useEffect } from 'react';
-import { HgeoResult } from '../lib/api';
+import { HgeoResult, isHgeoResultItem } from '../lib/api';
+import { parseHgeoModel } from '../lib/hgeoModel';
 
 const STORAGE_KEY = 'geoalt_history';
 const MAX_ITEMS = 10;
+
+/**
+ * Completa a proveniência de um item salvo antes da migração para v2.
+ * Item fora do contrato mínimo (sem lat/long/fator_conversao) é descartado —
+ * storage adulterado não derruba a UI. Nada mais é descartado: apenas
+ * `modelo_versao`/`datum_vertical` ausentes são derivados de `modelo`, e
+ * `consultado_em` não é inventado quando desconhecido.
+ */
+export function normalizeStoredHistoryItem(item: unknown): HgeoResult | null {
+  if (!isHgeoResultItem(item)) return null;
+  const meta = parseHgeoModel(item.modelo);
+  return {
+    ...item,
+    modelo_versao: item.modelo_versao ?? meta.versao ?? undefined,
+    datum_vertical: item.datum_vertical ?? meta.datumVertical ?? undefined,
+  };
+}
 
 function readStoredHistory(): HgeoResult[] {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as HgeoResult[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .map(normalizeStoredHistoryItem)
+      .filter((item): item is HgeoResult => item !== null);
   } catch {
     return [];
   }

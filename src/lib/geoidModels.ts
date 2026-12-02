@@ -1,12 +1,13 @@
 /**
  * Modelos geoidais suportados na consulta de ondulação (N).
  *
- *  - HGEOHNOR: modelo oficial do IBGE (hgeoHNOR, referido ao RN2015/Imbituba),
- *    consultado pela API pública do IBGE. Retorna modelo/incerteza do ponto.
+ *  - HGEOHNOR: quase-geoide oficial do IBGE (base SAM_QGEOID2023, altitude
+ *    normal REALT-2018), consultado pela API pública. Retorna modelo/incerteza
+ *    do ponto, incluindo a realização (DVB-I/DVB-S).
  *  - EGM96: modelo global aberto da NGA (grade 15′, WW15MGH.DAC) avaliado
  *    localmente no navegador via egm96-universal (dados embutidos, sem rede).
  */
-import { getPontoDec, summarizeHgeoResult } from './api';
+import { ForaDaGradeError, getPontoDec, summarizeHgeoResult } from './api';
 import { createEgm2008Model } from './egm2008';
 
 export type GeoidModelId = 'HGEOHNOR' | 'EGM96' | 'EGM2008';
@@ -22,7 +23,8 @@ export const GEOID_MODELS: GeoidModelInfo[] = [
   {
     id: 'HGEOHNOR',
     label: 'hgeoHNOR — IBGE (oficial BR)',
-    description: 'Modelo oficial do SGB, referido ao RN2015 (Imbituba). Consulta a API do IBGE.',
+    description:
+      'Quase-geoide oficial do IBGE (base SAM_QGEOID2023). Altitude normal REALT-2018 (DVB-I/DVB-S). Consulta a API do IBGE.',
     requiresInternet: true,
   },
   {
@@ -98,6 +100,6 @@ export async function fetchUndulation(model: GeoidModelId, lat: number, lon: num
   }
   const res = await getPontoDec(lat, lon);
   const s = summarizeHgeoResult(res);
-  if (s.N === null) throw new Error('Ponto fora da grade do modelo hgeoHNOR.');
+  if (s.N === null) throw new ForaDaGradeError(lat, lon);
   return { N: s.N, modelo: s.modelo, fonte: 'API IBGE', incerteza: s.incerteza };
 }

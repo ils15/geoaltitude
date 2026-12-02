@@ -1,5 +1,6 @@
 import { HgeoResult } from './api';
 import { geographicToUTM, lonToUtmZone, orthometricHeight, parseFatorConversao } from './geodesy';
+import { parseHgeoModel } from './hgeoModel';
 
 export function downloadText(content: string, filename: string, type: string) {
   const blob = new Blob([content], { type });
@@ -13,18 +14,34 @@ export function downloadText(content: string, filename: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-export function exportCSV(points: HgeoResult[]) {
+/**
+ * CSV de resultados (função pura, sem I/O).
+ *
+ * As colunas de proveniência (`modelo`, `datum_vertical`) são **append-only**:
+ * `lat,lon,h,N,H` / `lat,lon,fator_conversao` permanecem na ordem histórica
+ * para não quebrar consumidores posicionais. O datum vertical é derivado
+ * exclusivamente de `modelo` (vazio quando o modelo não o define).
+ */
+export function buildCsv(points: HgeoResult[]): string {
   const hasH = points.some((p) => p.h !== undefined);
-  const header = hasH ? 'lat,lon,h,N,H' : 'lat,lon,fator_conversao';
+  const header = hasH
+    ? 'lat,lon,h,N,H,modelo,datum_vertical'
+    : 'lat,lon,fator_conversao,modelo,datum_vertical';
   const csv = [header];
   points.forEach((p) => {
+    const modelo = p.modelo ?? '';
+    const datum = parseHgeoModel(modelo).datumVertical ?? '';
     if (hasH) {
-      csv.push(`${p.lat},${p.long},${p.h ?? ''},${p.fator_conversao},${p.H ?? ''}`);
+      csv.push(`${p.lat},${p.long},${p.h ?? ''},${p.fator_conversao},${p.H ?? ''},${modelo},${datum}`);
     } else {
-      csv.push(`${p.lat},${p.long},${p.fator_conversao}`);
+      csv.push(`${p.lat},${p.long},${p.fator_conversao},${modelo},${datum}`);
     }
   });
-  downloadText(csv.join('\n'), 'geoalt_export.csv', 'text/csv');
+  return csv.join('\n');
+}
+
+export function exportCSV(points: HgeoResult[]) {
+  downloadText(buildCsv(points), 'geoalt_export.csv', 'text/csv');
 }
 
 export function exportKML(points: HgeoResult[]) {
@@ -38,9 +55,9 @@ export function exportKML(points: HgeoResult[]) {
     <Placemark>
       <name>Ponto ${i + 1}</name>
       <description>
-        Ondulação Geoidal (N): ${p.fator_conversao}m
+        Ondulação (N): ${p.fator_conversao}m
         ${p.h !== undefined ? `\nAltitude Geométrica (h): ${p.h}m` : ''}
-        ${p.H !== undefined ? `\nAltitude Ortométrica (H): ${p.H}m` : ''}
+        ${p.H !== undefined ? `\nAltitude Normal (H): ${p.H}m` : ''}
       </description>
       <Point>
         <coordinates>${p.long},${p.lat},${p.H !== undefined ? p.H : 0}</coordinates>
@@ -56,7 +73,7 @@ export function exportKML(points: HgeoResult[]) {
 /**
  * DXF em coordenadas projetadas (UTM), utilizável em CAD.
  * Todos os pontos são convertidos para o fuso do centroide para evitar
- * emenda de fuso dentro do mesmo desenho. Z = H (ortométrica) quando
+ * emenda de fuso dentro do mesmo desenho. Z = altitude normal (H) quando
  * disponível; caso contrário h − N, ou h.
  */
 export function exportDXF(points: HgeoResult[], options?: { withLabels?: boolean; withRoute?: boolean }) {
@@ -81,7 +98,7 @@ export function exportDXF(points: HgeoResult[], options?: { withLabels?: boolean
     return { ...utm, z, name: `P${index + 1}` };
   });
 
-  let dxf = `999\nOpenGeoaltitude - UTM fuso ${zone} (datum SIRGAS2000/WGS84) - Z ortometrica (H) quando disponivel\n`;
+  let dxf = `999\nOpenGeoaltitude - UTM fuso ${zone} (datum SIRGAS2000/WGS84) - Z = altitude normal (H) quando disponivel\n`;
   dxf += `  0\nSECTION\n  2\nENTITIES\n`;
 
   projected.forEach((p) => {

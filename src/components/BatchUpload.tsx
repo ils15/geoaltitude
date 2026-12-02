@@ -1,9 +1,9 @@
 import React, { useState, useRef } from 'react';
 import { ClipboardPaste, Sparkles, UploadCloud, FileText, Loader2, Download, X, FileWarning } from 'lucide-react';
 import Papa from 'papaparse';
-import { getPontosBatch, HgeoResult } from '../lib/api';
+import { getPontosBatch, abortableSleep, HgeoResult } from '../lib/api';
 import { isValidCoordinate } from '../lib/validation';
-import { orthometricHeight, parseFatorConversao } from '../lib/geodesy';
+import { applyBatchResponse } from '../lib/batchResults';
 import { reverseGeocode } from '../lib/geocoding';
 import { fetchTerrainElevationBatch } from '../lib/openServices';
 import { downloadText } from '../lib/export';
@@ -20,7 +20,7 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
   const [headers, setHeaders] = useState<string[]>([]);
   const [mapping, setMapping] = useState({ lat: '', lon: '', h: '' });
   const [parsedData, setParsedData] = useState<Record<string, string>[]>([]);
-  const [stats, setStats] = useState({ valid: 0, ignored: 0, failed: 0 });
+  const [stats, setStats] = useState({ valid: 0, ignored: 0, failed: 0, foraGrade: 0 });
   const [seekAddresses, setSeekAddresses] = useState(false);
   const [seekDem, setSeekDem] = useState(false);
   const [failures, setFailures] = useState<Array<{ lat: string; lon: string; motivo: string }>>([]);
@@ -159,7 +159,7 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
     setStep('processing');
     setLoading(true);
     setProgress(0);
-    setStats({ valid: 0, ignored: 0, failed: 0 });
+    setStats({ valid: 0, ignored: 0, failed: 0, foraGrade: 0 });
 
     const abort = new AbortController();
     abortRef.current = abort;
@@ -194,12 +194,12 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
       }
     }
 
-    setStats({ valid: validPoints.length, ignored: ignoredCount, failed: 0 });
+    setStats({ valid: validPoints.length, ignored: ignoredCount, failed: 0, foraGrade: 0 });
     setFailures(collectedFailures);
 
     if (validPoints.length === 0) {
       setError(
-        `Nenhum ponto válido na área de cobertura do Brasil. ${ignoredCount > 0 ? `(${ignoredCount} pontos ignorados)` : ''}`
+        `Nenhum ponto dentro do bbox do Brasil. ${ignoredCount > 0 ? `(${ignoredCount} pontos ignorados)` : ''}`
       );
       setLoading(false);
       setStep('mapping');
@@ -209,8 +209,9 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
     const processedResults: HgeoResult[] = [];
     let completed = 0;
     let failed = 0;
+    let foraDaGrade = 0;
 
-    // Modelo geoidal em lote: uma única chamada ao /pontos do IBGE por ~200 pontos
+    // Modelo geoidal em lote: uma única chamada ao /pontos do IBGE por ~100 pontos
     // (o ponto-a-ponto com intervalo de 1 s inviabilizava arquivos grandes)
     // Sem coluna h: estimar altitudes com o DEM aberto (Copernicus GLO-90),
     // marcadas como estimadas (precisão ≈ ±10 m em relevo acidentado)
@@ -234,41 +235,47 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
       }
     }
 
-    const BATCH_SIZE = 200;
+    const BATCH_SIZE = 100;
+    const PAUSE_MS = 750;
     for (let i = 0; i < validPoints.length; i += BATCH_SIZE) {
       if (abort.signal.aborted) break;
       const chunk = validPoints.slice(i, i + BATCH_SIZE);
+      // Carimbo por bloco: um arquivo grande não registra todos os pontos com o
+      // horário do início (o lote seguinte pode demorar dezenas de segundos).
+      const consultadoEm = new Date().toISOString();
       try {
-        const batch = await getPontosBatch(chunk.map((p) => ({ lat: p.lat, lon: p.lon })));
-        const count = Math.min(batch.length, chunk.length);
-        for (let j = 0; j < count; j++) {
-          const res = batch[j];
-          const point = chunk[j];
-          if (parseFatorConversao(res.fator_conversao) === null) {
-            failed++; // "fora_grid": ponto fora da grade do modelo geoidal
-            collectedFailures.push({ lat: res.lat, lon: res.long, motivo: 'Fora da grade do modelo geoidal hgeoHNOR' });
-            continue;
-          }
-          if (point.h !== undefined) {
-            res.h = point.h;
-            res.h_estimada = point.hEstimada === true ? 'DEM' : undefined;
-            const N = parseFatorConversao(res.fator_conversao);
-            if (N !== null) res.H = orthometricHeight(point.h, N);
-          }
-          processedResults.push(res);
-        }
+        const batch = await getPontosBatch(
+          chunk.map((p) => ({ lat: p.lat, lon: p.lon })),
+          { signal: abort.signal }
+        );
+        const outcome = applyBatchResponse(chunk, batch, consultadoEm);
+        processedResults.push(...outcome.results);
+        foraDaGrade += outcome.foraDaGrade;
+        collectedFailures.push(...outcome.failures);
       } catch (err) {
+        // Cancelamento do usuário não é falha de rede: preserva o que já veio.
+        if (abort.signal.aborted) break;
+        // Falha do chunk após os retries (rede/HTTP): registra e continua.
         console.error('Erro na consulta em lote ao IBGE:', err);
         failed += chunk.length;
         for (const p of chunk) {
-          collectedFailures.push({ lat: String(p.lat), lon: String(p.lon), motivo: 'Erro na consulta ao IBGE' });
+          collectedFailures.push({
+            lat: String(p.lat),
+            lon: String(p.lon),
+            motivo: 'Erro de rede/HTTP na consulta ao IBGE',
+          });
         }
       }
 
       completed += chunk.length;
       setProgress(Math.round((completed / validPoints.length) * 100));
       if (i + BATCH_SIZE < validPoints.length) {
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        try {
+          // Abortável: "Cancelar" interrompe também a pausa entre blocos.
+          await abortableSleep(PAUSE_MS, abort.signal);
+        } catch {
+          break;
+        }
       }
     }
     abortRef.current = null;
@@ -283,10 +290,15 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
       }
     }
 
-    setStats((s) => ({ ...s, failed }));
+    setStats((s) => ({ ...s, failed, foraGrade: foraDaGrade }));
     setFailures(collectedFailures);
-    if (processedResults.length === 0) {
-      setError('Nenhum ponto retornou ondulação geoidal (fora da grade do modelo hgeoHNOR ou erro na consulta).');
+    // Cancelado pelo usuário não é erro: preserva o que já foi processado.
+    if (processedResults.length === 0 && !abort.signal.aborted) {
+      setError(
+        foraDaGrade > 0 && failed === 0
+          ? 'Nenhum ponto com cobertura na grade do modelo hgeoHNOR (as coordenadas estão no bbox, mas fora da grade).'
+          : 'Nenhum ponto retornou ondulação geoidal (erro de rede/HTTP ou fora da grade do modelo hgeoHNOR).'
+      );
     }
     onBatchResult(processedResults);
     setLoading(false);
@@ -580,12 +592,17 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
             </div>
             {stats.ignored > 0 && (
               <p className="text-xs text-ibge-blue dark:text-ibge-light-blue mt-3 font-medium">
-                * {stats.ignored} pontos ignorados (fora do Brasil)
+                * {stats.ignored} pontos ignorados (fora do bbox do Brasil)
+              </p>
+            )}
+            {stats.foraGrade > 0 && (
+              <p className="text-xs text-ibge-blue dark:text-ibge-light-blue mt-3 font-medium">
+                * {stats.foraGrade} pontos dentro do bbox, mas fora da grade do modelo (cobertura)
               </p>
             )}
             {stats.failed > 0 && (
               <p className="text-xs text-ibge-gold mt-3 font-medium">
-                * {stats.failed} pontos sem resultado (fora da grade do modelo geoidal ou erro na consulta)
+                * {stats.failed} pontos com falha de rede/HTTP (após retries)
               </p>
             )}
             <button

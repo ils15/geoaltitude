@@ -1,5 +1,5 @@
 {
   "name": "GeoAlt",
-  "description": "Conversão de Altitude hgeoHNOR usando a API do IBGE",
+  "description": "Conversão de altitude normal com o quase-geoide hgeoHNOR via API do IBGE",
   "requestFramePermissions": []
 }

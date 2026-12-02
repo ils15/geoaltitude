@@ -149,9 +149,11 @@
 - [ ] Definir fonte da grade (NGA 2.5′/5′) e empacotar em chunk lazy;
 - [ ] `GeoidModelId` ganha `'EGM2008'`; âncoras via GeoidEval (padrão do EGM96).
 
-### F5.2 — MAPGEO2015 offline ⬜ aberto (depende de pesquisa)
-- [ ] Converter a grade oficial do IBGE para formato compacto lazy (~2–3 MB);
-- [ ] Validação cruzada com a API do IBGE (mesma fonte, diferença esperada ≈ 0).
+### F5.2 — hgeoHNOR2025 offline ⬜ aberto (gated) — depende do gate de paridade
+- [ ] Converter as grades oficiais **5′ (Imbituba)** e **2′ (Santana)** e o polígono `SANTANA` (`polig_hgeoHNOR_SANTANA`) para formato binário compacto lazy;
+- [ ] Interpolação **spline bicúbica** sobre pontos centrais (entrada SIRGAS2000), com precedência do polígono Santana sobre a grade Imbituba;
+- [ ] Gate de paridade contra a API oficial: `max |Δ| ≤ 2 cm` e `P95 ≤ 1 cm` em 100 pontos estratificados — falha ⇒ não publicar.
+- [ ] Detalhes de implementação no plano `.pantheon/deepwork/hgeohnor2025/PLAN.md` (Slice 6).
 
 ### F5.3 — Shapefile com reprojeção ✅
 - [x] Verificado: **shpjs já reprojetar para WGS84 usando o .prj do ZIP**; UI informa o comportamento ("com .prj (ex.: UTM SIRGAS2000), a reprojeção é automática").
@@ -196,4 +198,4 @@
 - ✅ (2ª rodada, 2026-10-30) quick wins: badge CI + nota PWA + deep-links F4.4 — commit `d01270e` (parte)
 - ✅ F5.1 — EGM2008 offline (grade NGA 10′ própria) — commit posterior a `28cd248`
 - ✅ F5.4 — ITRF com época (14 parâmetros EPSG) — commit posterior a `28cd248`
-- 🔶 F5.2 — MAPGEO2015: geoftp indisponível; obter grade pelo portal do MAPGEO (documentado acima)
+- ✅ F5.2 (histórico) — geoftp indisponível em 2026-10 para obter a grade MAPGEO2015 isolada; **resolvido** pela migração ao hgeoHNOR2025 via API (2026-12-02). A grade offline continua como F5.2 acima, agora com gate de paridade de 2 cm.

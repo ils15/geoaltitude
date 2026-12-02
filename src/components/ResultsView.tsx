@@ -5,7 +5,7 @@ import { ReportButton } from './ReportButton';
 import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
-import { Download, Map as MapIcon, Table2, Layers, X } from 'lucide-react';
+import { Download, Map as MapIcon, Table2, Layers, X, Loader2, RefreshCw } from 'lucide-react';
 import Papa from 'papaparse';
 import { toast } from 'react-hot-toast';
 import { decToDms, geographicToUTM, formatUTM, geodeticToEcef } from '../lib/geodesy';
@@ -15,6 +15,16 @@ import { CopyChip } from './CopyChip';
 import { exportProjectFile, parseProjectFile, buildShareHash } from '../lib/project';
 import { FolderOpen, Save, Share2 } from 'lucide-react';
 import { Globe2 } from 'lucide-react';
+import {
+  ALTITUDE_NORMAL_LABEL,
+  ONDULACAO_LABEL,
+  ONDULACAO_SUBTITLE,
+  altitudeNormalSubtitle,
+  formatUncertainty,
+  provenanceLine,
+} from '../lib/altimetryLabels';
+import { isLegacyReprocessable } from '../lib/hgeoModel';
+import { reprocessResults } from '../lib/reprocess';
 
 const SkeletonRow = () => (
   <tr className="animate-pulse border-b border-slate-100 dark:border-slate-800/50">
@@ -83,14 +93,21 @@ function splitAddress(address?: string) {
 
 export function ResultsView({
   results,
-  onImportResults,
+  onResultsChange,
 }: {
   results: HgeoResult[];
-  onImportResults?: (results: HgeoResult[]) => void;
+  onResultsChange?: (results: HgeoResult[]) => void;
 }) {
   const [view, setView] = React.useState<'table' | 'map'>('table');
   const [addressModal, setAddressModal] = React.useState<{ title: string; full: string } | null>(null);
   const [currentPage, setCurrentPage] = React.useState(1);
+  const [reprocessing, setReprocessing] = React.useState(false);
+  const [reprocessReport, setReprocessReport] = React.useState<{
+    forResults: HgeoResult[];
+    atualizados: number;
+    foraDaGrade: number;
+    falhas: number;
+  } | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const rowsPerPage = 15;
@@ -127,7 +144,7 @@ export function ResultsView({
   const openProjectFile = async (file: File) => {
     try {
       const results = parseProjectFile(await file.text());
-      onImportResults?.(results);
+      onResultsChange?.(results);
       toast.success(`Projeto carregado: ${results.length} ponto(s).`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Falha ao abrir o projeto.');
@@ -148,6 +165,40 @@ export function ResultsView({
   };
 
   const singleResultWithH = results.length === 1 && results[0].h !== undefined ? results[0] : null;
+
+  // Legado reconsultável = resultado sem o modelo atual (2025) e que não é
+  // `fora_grid`: cobertura nunca resolveria, então não entra no banner nem no
+  // reprocessamento (inclui importados/históricos com essa sentinela).
+  const legacyCount = results.filter((res) => isLegacyReprocessable(res.modelo)).length;
+
+  const handleReprocess = async () => {
+    if (reprocessing || legacyCount === 0) return;
+    setReprocessing(true);
+    setReprocessReport(null);
+    try {
+      const outcome = await reprocessResults(results);
+      setReprocessReport({
+        forResults: outcome.results,
+        atualizados: outcome.atualizados,
+        foraDaGrade: outcome.foraDaGrade,
+        falhas: outcome.falhas,
+      });
+      onResultsChange?.(outcome.results);
+      if (outcome.atualizados > 0) {
+        const notaFora = outcome.foraDaGrade > 0 ? ` · ${outcome.foraDaGrade} fora da grade (mantidos)` : '';
+        const notaFalhas = outcome.falhas > 0 ? ` · ${outcome.falhas} com falha (mantidos)` : '';
+        toast.success(`Reprocessados ${outcome.atualizados} ponto(s) com o modelo hgeoHNOR 2025${notaFora}${notaFalhas}.`);
+      } else if (outcome.falhas > 0) {
+        toast.error(`Nenhum ponto pôde ser reprocessado: ${outcome.falhas} falha(s) de consulta.`);
+      } else {
+        toast.error('Nenhum ponto pôde ser reprocessado: fora da grade do modelo atual.');
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Falha ao reprocessar com o modelo atual.');
+    } finally {
+      setReprocessing(false);
+    }
+  };
 
   return (
     <div
@@ -234,6 +285,57 @@ export function ResultsView({
         </div>
       </div>
 
+      {legacyCount > 0 && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="legacy-banner"
+          className="mx-6 mt-4 flex flex-col gap-3 rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="flex items-start gap-2">
+            <RefreshCw
+              className={`mt-0.5 h-4 w-4 shrink-0 ${reprocessing ? 'animate-spin' : ''}`}
+              aria-hidden="true"
+            />
+            <div>
+              <p className="text-sm font-semibold">Resultados de modelo anterior — reprocessar</p>
+              <p className="text-xs text-amber-800 dark:text-amber-200">
+                {reprocessing
+                  ? `Reprocessando ${legacyCount} ponto(s) com o modelo hgeoHNOR 2025…`
+                  : `${legacyCount} de ${results.length} resultado(s) sem o modelo hgeoHNOR 2025. Os valores atuais são preservados até a nova consulta.`}
+                {reprocessReport && reprocessReport.forResults === results && (
+                  <span data-testid="reprocess-report">
+                    {' '}
+                    Atualizados: {reprocessReport.atualizados} · fora da grade: {reprocessReport.foraDaGrade}
+                    {reprocessReport.falhas > 0 ? ` · falhas: ${reprocessReport.falhas}` : ''}.
+                  </span>
+                )}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void handleReprocess()}
+            disabled={reprocessing}
+            aria-label={`Reprocessar ${legacyCount} resultado(s) com o modelo atual hgeoHNOR 2025`}
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-amber-700 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-amber-500 dark:text-slate-900 dark:hover:bg-amber-400 dark:focus-visible:ring-amber-300 dark:focus-visible:ring-offset-slate-900"
+          >
+            {reprocessing ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <RefreshCw className="h-4 w-4" aria-hidden="true" />
+            )}
+            {reprocessing ? 'Reprocessando…' : 'Reprocessar com modelo atual'}
+          </button>
+        </div>
+      )}
+
+      {results.length === 1 && (
+        <p className="px-6 pt-4 text-[11px] text-slate-500 dark:text-slate-400" data-testid="provenance">
+          {provenanceLine(results[0])}
+        </p>
+      )}
+
       {results.length > 1 && (
         <div className="p-6 border-b border-slate-200 dark:border-slate-800">
           <StatsDashboard results={results} />
@@ -255,24 +357,30 @@ export function ResultsView({
               <p className="text-xs text-slate-400 mt-1">Referência: Elipsoide</p>
             </div>
             <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm">
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1">Ondulação Geoidal (N)</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium mb-1">{ONDULACAO_LABEL}</p>
               <p className="text-2xl font-bold text-ibge-blue dark:text-ibge-light-blue">
                 {singleResultWithH.fator_conversao} <span className="text-sm font-normal text-ibge-light-blue">m</span>
               </p>
-              <p className="text-xs text-slate-400 mt-1">Modelo: {singleResultWithH.modelo}</p>
+              <p className="text-xs text-slate-400 mt-1">{ONDULACAO_SUBTITLE}</p>
+              <p className="text-[11px] text-slate-400">Modelo: {singleResultWithH.modelo}</p>
             </div>
             <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-ibge-green/30 dark:border-ibge-green/50 shadow-sm relative overflow-hidden">
               <div className="absolute top-0 right-0 w-16 h-16 bg-ibge-green/20 dark:bg-ibge-green/30 rounded-bl-full -mr-8 -mt-8 z-0"></div>
               <div className="relative z-10">
                 <p className="text-xs text-ibge-green dark:text-ibge-green font-medium mb-1">
-                  Altitude Ortométrica (H)
+                  {ALTITUDE_NORMAL_LABEL}
                 </p>
                 <p className="text-2xl font-bold text-ibge-green dark:text-ibge-green">
                   {singleResultWithH.H?.toFixed(3)} <span className="text-sm font-normal text-ibge-green">m</span>
                 </p>
                 <p className="text-xs text-ibge-green/80 dark:text-ibge-green/80 mt-1">
-                  Referência: Nível Médio do Mar (Geóide)
+                  {altitudeNormalSubtitle(singleResultWithH.modelo)}
                 </p>
+                {singleResultWithH.h_estimada === 'DEM' && (
+                  <p className="text-[11px] font-semibold text-ibge-gold mt-1">
+                    H estimada (h de DEM) — não é medida GNSS
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -310,7 +418,9 @@ export function ResultsView({
 
               {/* Geóide */}
               <div className="absolute top-[50%] left-0 w-full border-t-2 border-ibge-light-blue"></div>
-              <span className="absolute top-[40%] left-2 text-xs font-medium text-ibge-light-blue">Geóide (NMM)</span>
+              <span className="absolute top-[40%] left-2 text-xs font-medium text-ibge-light-blue">
+                Quase-geoide (referência)
+              </span>
 
               {/* Elipsoide */}
               <div className="absolute top-[80%] left-0 w-full border-t-2 border-slate-400"></div>
@@ -408,8 +518,8 @@ export function ResultsView({
                 <th className="px-6 py-3">Latitude (Dec / GMS)</th>
                 <th className="px-6 py-3">Longitude (Dec / GMS)</th>
                 <th className="px-6 py-3">Altitude (h)</th>
-                <th className="px-6 py-3">Ondulação (N)</th>
-                <th className="px-6 py-3">Altitude (H)</th>
+                <th className="px-6 py-3">{ONDULACAO_LABEL}</th>
+                <th className="px-6 py-3">{ALTITUDE_NORMAL_LABEL}</th>
                 <th className="px-6 py-3">Endereço</th>
                 <th className="px-6 py-3">Incerteza (m)</th>
                 <th className="px-6 py-3">Modelo</th>
@@ -471,8 +581,12 @@ export function ResultsView({
                             </div>
                           </td>
                           <td className="px-6 py-3">
-                            {res.incerteza}
-                            {typeof res.incerteza === 'number' ? 'm' : ''}
+                            {formatUncertainty(res.incerteza) ?? (
+                              <>
+                                {res.incerteza}
+                                {typeof res.incerteza === 'number' ? 'm' : ''}
+                              </>
+                            )}
                           </td>
                           <td className="px-6 py-3 text-xs">{res.modelo}</td>
                         </>
@@ -556,7 +670,7 @@ export function ResultsView({
                     </p>
                     {res.H !== undefined && (
                       <p>
-                        <strong>Alt. Ortométrica (H):</strong>{' '}
+                        <strong>{ALTITUDE_NORMAL_LABEL}:</strong>{' '}
                         <span className="text-ibge-green font-medium">{res.H.toFixed(3)}m</span>
                       </p>
                     )}
@@ -566,8 +680,13 @@ export function ResultsView({
                       </p>
                     )}
                     <p>
-                      <strong>Incerteza:</strong> {res.incerteza}
-                      {typeof res.incerteza === 'number' ? 'm' : ''}
+                      <strong>Incerteza:</strong>{' '}
+                      {formatUncertainty(res.incerteza) ?? (
+                        <>
+                          {res.incerteza}
+                          {typeof res.incerteza === 'number' ? 'm' : ''}
+                        </>
+                      )}
                     </p>
                   </div>
                 </Popup>

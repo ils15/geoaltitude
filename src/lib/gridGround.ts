@@ -25,7 +25,7 @@ export interface GridGroundFactor {
 const toRad = (deg: number) => (deg * Math.PI) / 180;
 
 /**
- * Fator combinado no ponto (lat, lon) com altitude ortométrica H.
+ * Fator combinado no ponto (lat, lon) com altitude H (normal no hgeoHNOR).
  * O fator UTM é medido numericamente com um par de pontos de teste a ~500 m
  * (escala típica de poligonais topográficas) orientado leste-oeste.
  */

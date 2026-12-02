@@ -1,7 +1,7 @@
 {
   "name": "opengeoaltitude",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
@@ -16,17 +16,15 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.14",
-    "@types/proj4": "^2.5.6",
     "clsx": "^2.1.1",
     "egm96-universal": "^1.1.1",
-    "jspdf": "^4.2.0",
+    "jspdf": "^4.2.1",
     "leaflet": "^1.9.4",
     "leaflet-draw": "^1.0.4",
     "leaflet.markercluster": "^1.5.3",
     "lucide-react": "^0.546.0",
     "motion": "^12.23.24",
     "papaparse": "^5.5.3",
-    "proj4": "^2.22.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-hot-toast": "^2.6.0",
@@ -36,7 +34,7 @@
     "recharts": "^3.8.0",
     "shpjs": "^6.2.0",
     "tailwind-merge": "^3.5.0",
-    "xlsx": "^0.18.5"
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -55,10 +53,13 @@
     "jsdom": "^30.1.3",
     "prettier": "^3.9.10",
     "tailwindcss": "^4.1.14",
-    "typescript": "~5.8.2",
+    "typescript": "~5.9.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "^6.2.0",
+    "vite": "^6.4.6",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^3.2.4"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
   }
 }

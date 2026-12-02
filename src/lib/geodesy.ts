@@ -455,14 +455,22 @@ export function ecefToGeodeticCoords(x: number, y: number, z: number, ellipsoid:
   return ecefToGeodetic(ellipsoid, x, y, z);
 }
 
-// ===== Altimetria: h (elipsoidal), N (ondulação geoidal), H (ortométrica) =====
+// ===== Altimetria: h (elipsoidal), N (anomalia de altura ζ), H (altitude normal) =====
+//
+// O hgeoHNOR é um quase-geoide: N é a anomalia de altura ζ e H é altitude
+// normal referida à REALT-2018 (DVB-I/DVB-S). A fórmula é a mesma; em relação à
+// altitude ortométrica clássica, a normal difere em poucos centímetros.
 
-/** Altitude ortométrica H = h − N (h em relação ao elipsoide, N = geóide − elipsoide). */
+/**
+ * Altitude normal H = h − N (h em relação ao elipsoide, N = quase-geoide −
+ * elipsoide, isto é, ζ). No modelo hgeoHNOR o resultado é altitude normal
+ * REALT-2018; a diferença para a altitude ortométrica é de poucos centímetros.
+ */
 export function orthometricHeight(h: number, N: number): number {
   return h - N;
 }
 
-/** Altitude elipsoidal h = H + N. */
+/** Altitude elipsoidal h = H + N (inverso de {@link orthometricHeight}). */
 export function ellipsoidalHeight(H: number, N: number): number {
   return H + N;
 }

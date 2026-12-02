@@ -6,7 +6,7 @@
  */
 
 export interface TerrainElevation {
-  elevation: number; // m (aprox. ortométrica)
+  elevation: number; // m (aprox. altitude normal)
   source: string;
   model: string;
 }

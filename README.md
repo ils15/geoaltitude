@@ -1,19 +1,33 @@
 # OpenGeoaltitude
 
-Converte altitude geométrica (GNSS) em ortométrica com o modelo geoidal oficial do IBGE — para topógrafos e engenheiros que precisam fechar nivelamento em campo e em escritório.
+Converte altitude geométrica (GNSS) em altitude normal com o modelo geoidal oficial do IBGE — para topógrafos e engenheiros que precisam fechar nivelamento em campo e em escritório.
 
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Demo](https://img.shields.io/badge/demo-ao%20vivo-2ea44f)](https://ils15.github.io/geoaltitude/)
 [![Stack](https://img.shields.io/badge/stack-React%2019%20%2B%20TypeScript%20%2B%20Vite-3178c6)](package.json)
-[![Geoides](https://img.shields.io/badge/geoides-hgeoHNOR%20%C2%B7%20EGM96%20%C2%B7%20EGM2008-green)](https://servicodados.ibge.gov.br/api/docs)
+[![Geoides](https://img.shields.io/badge/geoides-hgeoHNOR2025%20%C2%B7%20EGM96%20%C2%B7%20EGM2008-green)](https://servicodados.ibge.gov.br/api/docs)
 
 ## O que é
 
-Receptor GNSS entrega altitude elipsoidal (h); projeto, cadastro e obra exigem altitude referida ao nível médio do mar (H). A ponte entre as duas é a ondulação geoidal N, pela relação `H = h − N`, e no Brasil quem define N é o hgeoHNOR do IBGE, referido ao RN2015/Imbituba.
+Receptor GNSS entrega altitude elipsoidal (h); projeto, cadastro e obra exigem altitude normal (H), referida à REALT-2018. A ponte entre as duas é a anomalia de altura do quase-geoide N, exibida como N, pela relação `H = h − N`, e no Brasil quem define N é o hgeoHNOR2025 do IBGE, em vigor desde 30/11/2026.
 
-O app resolve isso em lote: importa CSV, KML, GeoJSON, XLSX ou Shapefile, consulta o modelo oficial pela API pública do IBGE, calcula H e mostra mapa, perfil altimétrico e gráfico de discrepância. Para pontos fora da grade ou trabalho sem rede, avalia EGM96 e EGM2008 localmente no navegador.
+O app resolve isso em lote: importa CSV, KML, GeoJSON, XLSX ou Shapefile, consulta o modelo oficial pela API pública do IBGE (lotes de 100 pontos, 750 ms entre chamadas), calcula H e mostra mapa, perfil altimétrico e gráfico de discrepância. Para pontos fora da grade ou trabalho sem rede, avalia EGM96 e EGM2008 localmente no navegador.
 
 A aba de conversões cobre UTM, LTM, ECEF, datum (SIRGAS2000, WGS84, SAD69(96), SAD69 clássico, Córrego Alegre) e ITRF2000 ↔ ITRF2014 com época — tudo offline. Do navegador só saem as coordenadas enviadas ao IBGE, ao Nominatim (endereço aproximado) e ao Open-Meteo (elevação de DEM).
+
+## Modelo geoidal
+
+O campo `modelo` de cada resultado identifica a versão usada; `versao`, `datum_vertical` e `consultado_em` viajam junto do ponto.
+
+| Aspecto | hgeoHNOR2025 (IBGE, divulgação 30/11/2026) |
+|---|---|
+| Base | `SAM_QGEOID2023` + correções por Colocação por Mínimos Quadrados |
+| Grades | 5′ `IMBI5` (Imbituba) + 2′ `SANT2` (Santana/AP) |
+| Interpolação | spline bicúbica sobre pontos centrais, entrada em SIRGAS2000 |
+| Resultado | altitude **normal** (REALT-2018), com **DVB-I** (Imbituba) ou **DVB-S** (Santana/AP) por ponto |
+| Estações / REQM | 1.410 SAT-RN · 5,58 cm nas 1.262 estações comuns |
+
+A cobertura é definida pela grade oficial (5′ Imbituba + 2′ Santana dentro do polígono), **não** por uma caixa envolvente: fora dela a API responde `fora_grid`, e o app exibe o aviso em vez de estimar um valor. Na maior parte do Brasil a diferença em relação ao modelo anterior (2020) é **inferior a 12 cm**; na Amazônia pode chegar a **~60 cm** — recalcule valores de `H` copiados de exemplos antigos antes de usar em projeto.
 
 ## Demo
 

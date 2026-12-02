@@ -26,7 +26,7 @@ export function generateReport(results: HgeoResult[]): jsPDF {
   pdf.text('OpenGeoaltitude · Relatório de Conversão Altimétrica', MARGIN, 16);
   pdf.setFontSize(10);
   pdf.setFont('helvetica', 'normal');
-  pdf.text('modelos hgeoHNOR (IBGE) e globais · H = h − N', MARGIN, 24);
+  pdf.text('modelos hgeoHNOR (IBGE) e globais · altitude normal H = h − N', MARGIN, 24);
   pdf.setTextColor(...GRAY);
   pdf.setFontSize(9);
   const models = [...new Set(results.map((r) => r.modelo).filter(Boolean))].join(', ');
@@ -55,7 +55,11 @@ export function generateReport(results: HgeoResult[]): jsPDF {
     pdf.setTextColor(...GRAY);
     pdf.setFont('helvetica', 'normal');
     pdf.setFontSize(8);
-    pdf.text('Altitudes ortométricas referidas ao RN2015 (Imbituba), realização REALT-2018.', MARGIN + 6, y + 14);
+    pdf.text(
+      'Altitudes normais referidas à REALT-2018 — DVB-I (Imbituba) e DVB-S (Santana/AP), conforme o modelo do ponto.',
+      MARGIN + 6,
+      y + 14
+    );
     y += 26;
   } else {
     y += 4;

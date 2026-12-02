@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { getPontoDec, getPontoGms, HgeoResult } from '../lib/api';
+import { getPontoDec, getPontoGms, isForaGrid, ForaDaGradeError, HgeoResult } from '../lib/api';
 import { forwardGeocode, reverseGeocode, Address, ForwardGeocodeResult } from '../lib/geocoding';
-import { isValidCoordinate, gmsToDec } from '../lib/validation';
+import { coverageHint, isValidCoordinate, gmsToDec } from '../lib/validation';
 import { orthometricHeight, parseFatorConversao, decToDmsParts } from '../lib/geodesy';
 import { fetchUndulation } from '../lib/geoidModels';
+import { parseHgeoModel } from '../lib/hgeoModel';
 import { Loader2, MapPin, Search } from 'lucide-react';
 import { errorMessage } from '../lib/errors';
 
@@ -80,7 +81,7 @@ export function SinglePointForm({ onResult }: { onResult: (result: HgeoResult) =
         const numLat = num(lat);
         const numLon = num(lon);
         if (!isValidCoordinate(numLat, numLon)) {
-          throw new Error('Coordenadas fora da área de cobertura do Brasil (Lat: -34 a 6, Lon: -74 a -32).');
+          throw new Error(coverageHint(numLat, numLon));
         }
         result = await getPontoDec(numLat, numLon);
       } else {
@@ -98,11 +99,26 @@ export function SinglePointForm({ onResult }: { onResult: (result: HgeoResult) =
         const decLon = gmsToDec(numGlon, numMlon, numSlon);
 
         if (!isValidCoordinate(decLat, decLon)) {
-          throw new Error('Coordenadas fora da área de cobertura do Brasil (Lat: -34 a 6, Lon: -74 a -32).');
+          throw new Error(coverageHint(decLat, decLon));
         }
 
         result = await getPontoGms(numGlat, numMlat, numSlat, numGlon, numMlon, numSlon);
       }
+
+      // Cobertura: estar dentro do bbox não garante grade (ex.: Fernando de Noronha).
+      const latNum = mode === 'dec' ? num(lat) : gmsToDec(num(glat), num(mlat), num(slat));
+      const lonNum = mode === 'dec' ? num(lon) : gmsToDec(num(glon), num(mlon), num(slon));
+      if (isForaGrid(result)) {
+        throw new ForaDaGradeError(latNum, lonNum, coverageHint(latNum, lonNum));
+      }
+
+      // Proveniência da consulta: versão/datum derivados de `modelo`, com o
+      // instante da resposta. Não sobrescreve meta já presente no resultado.
+      const meta = parseHgeoModel(result.modelo);
+      result.modelo_versao = result.modelo_versao ?? meta.versao ?? undefined;
+      result.datum_vertical = result.datum_vertical ?? meta.datumVertical ?? undefined;
+      result.consultado_em = result.consultado_em ?? new Date().toISOString();
+
       if (altitude) {
         const h = num(altitude);
         const N = parseFatorConversao(result.fator_conversao);
@@ -111,10 +127,6 @@ export function SinglePointForm({ onResult }: { onResult: (result: HgeoResult) =
           result.H = orthometricHeight(h, N);
         }
       }
-
-      // Reverse geocoding
-      const latNum = mode === 'dec' ? num(lat) : gmsToDec(num(glat), num(mlat), num(slat));
-      const lonNum = mode === 'dec' ? num(lon) : gmsToDec(num(glon), num(mlon), num(slon));
 
       // Comparação opcional com o modelo global EGM96 (avaliado offline)
       if (compareEgm && result.h !== undefined) {
@@ -127,6 +139,7 @@ export function SinglePointForm({ onResult }: { onResult: (result: HgeoResult) =
         }
       }
 
+      // Reverse geocoding
       const addr = await reverseGeocode(latNum, lonNum);
       if (addr) {
         setAddress(addr);
@@ -237,6 +250,7 @@ export function SinglePointForm({ onResult }: { onResult: (result: HgeoResult) =
                 value={lat}
                 onChange={(e) => setLat(e.target.value)}
                 placeholder="-23.5505"
+                aria-label="Latitude (decimal)"
                 className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg focus:ring-2 focus:ring-ibge-blue focus:border-ibge-blue outline-none transition-all"
               />
             </div>
@@ -248,6 +262,7 @@ export function SinglePointForm({ onResult }: { onResult: (result: HgeoResult) =
                 value={lon}
                 onChange={(e) => setLon(e.target.value)}
                 placeholder="-46.6333"
+                aria-label="Longitude (decimal)"
                 className="w-full px-3 py-2 border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-900 dark:text-white rounded-lg focus:ring-2 focus:ring-ibge-blue focus:border-ibge-blue outline-none transition-all"
               />
             </div>
@@ -333,7 +348,7 @@ export function SinglePointForm({ onResult }: { onResult: (result: HgeoResult) =
             <span className="absolute right-4 top-2.5 text-slate-400 text-sm">metros</span>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-            Insira a altitude do GPS para calcular a Altitude Ortométrica (H)
+            Insira a altitude do GPS para calcular a Altitude Normal (H)
           </p>
           <label className="mt-2 flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400 cursor-pointer">
             <input

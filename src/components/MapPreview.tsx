@@ -475,7 +475,7 @@ export function MapPreview({
 
           <div className="absolute bottom-4 right-4 z-[1000] bg-white/95 dark:bg-slate-900/95 backdrop-blur rounded-xl shadow-lg border border-slate-200 dark:border-slate-700 p-3 text-[11px]">
             <p className="font-bold text-slate-700 dark:text-slate-200 uppercase tracking-wider text-[10px] mb-1.5">
-              Altitude ortométrica (H)
+              Altitude normal (H)
             </p>
             <div className="space-y-1">
               {(
@@ -522,7 +522,7 @@ export function MapPreview({
                       </p>
                       {res.H !== undefined && (
                         <p>
-                          <strong className="text-slate-500">Alt. Ortométrica (H):</strong>{' '}
+                          <strong className="text-slate-500">Alt. Normal (H):</strong>{' '}
                           <span className="text-ibge-green font-bold">{res.H.toFixed(3)}m</span>
                         </p>
                       )}

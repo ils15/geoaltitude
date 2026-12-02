@@ -19,9 +19,9 @@ export function Explanation() {
           </div>
 
           <p className="text-slate-600 dark:text-slate-300 mb-10 leading-relaxed text-xl max-w-3xl">
-            O OpenGeoaltitude utiliza o modelo <strong className="text-ibge-blue dark:text-ibge-light-blue">hgeoHNOR2020</strong>
-            , o padrão oficial do Sistema Geodésico Brasileiro (SGB). Esta tecnologia permite a determinação da altitude
-            física (Ortométrica) a partir de coordenadas espaciais.
+            O OpenGeoaltitude utiliza o modelo <strong className="text-ibge-blue dark:text-ibge-light-blue">hgeoHNOR2025</strong>
+            , o quase-geoide oficial do Sistema Geodésico Brasileiro (SGB), em vigor desde 30/11/2026. Esta tecnologia permite a determinação da
+            altitude física (altitude normal) a partir de coordenadas espaciais.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-12">
@@ -39,12 +39,12 @@ export function Explanation() {
             <div className="space-y-6">
               <h3 className="text-lg font-bold flex items-center gap-2 text-slate-900 dark:text-slate-100">
                 <Mountain className="w-5 h-5 text-ibge-green" />
-                Referencial Físico (Geoide)
+                Referencial Físico (Quase-geoide)
               </h3>
               <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
-                A <strong>Altitude Ortométrica (H)</strong> é a distância contada ao longo da linha vertical entre o
-                ponto e o geoide (Nível Médio do Mar). No Brasil, o referencial principal é o{' '}
-                <strong>Marégrafo de Imbituba (SC)</strong>.
+                A <strong>Altitude Normal (H)</strong> é a distância contada ao longo da linha vertical entre o ponto e
+                o quase-geoide. No Brasil, as altitudes normais são referidas à <strong>REALT-2018</strong>, com
+                realizações DVB-I (Imbituba/SC) e DVB-S (Santana/AP) conforme o modelo do ponto.
               </p>
             </div>
           </div>
@@ -60,13 +60,13 @@ export function Explanation() {
             </span>
             <div className="text-5xl md:text-7xl font-mono font-black text-white mb-6 tracking-tighter">H = h - N</div>
             <p className="text-slate-400 text-sm max-w-md">
-              A conversão subtrai a <strong>Ondulação Geoidal (N)</strong> da leitura bruta do GPS. O OpenGeoaltitude automatiza
+              A conversão subtrai a <strong>Ondulação (N)</strong> da leitura bruta do GPS. O OpenGeoaltitude automatiza
               este cálculo consultando as grades de alta resolução do IBGE.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 w-full lg:w-3/5">
-            <MetricCard label="H" sub="Ortométrica" color="border-ibge-green" />
+            <MetricCard label="H" sub="Normal" color="border-ibge-green" />
             <MetricCard label="h" sub="Geométrica" color="border-ibge-blue" />
             <MetricCard label="N" sub="Ondulação" color="border-ibge-gold" />
           </div>
@@ -129,8 +129,8 @@ export function Explanation() {
         <div className="mt-6 p-4 bg-ibge-blue/5 dark:bg-ibge-blue/10 rounded-xl border border-ibge-blue/20 text-xs text-slate-600 dark:text-slate-300">
           <strong className="text-ibge-blue dark:text-ibge-light-blue">Repare no exemplo:</strong> em Belém o h
           elipsoidal fica <strong>negativo</strong> (−17,74 m, porque N ≈ −25,7 m na foz do Amazonas), já em Curitiba e
-          Porto Alegre N é <strong>positivo</strong> (+4 a +5 m) — e no Pico da Neblina a API responde com o modelo{' '}
-          <span className="font-mono">MAPGEO2015_OESTE</span>, usado como fallback na região oeste.
+          Porto Alegre N é <strong>positivo</strong> (+4 a +5 m) — e o Pico da Neblina, no oeste do Amazonas, é coberto
+          pela grade de 2025 e retorna valor numérico onde a grade antiga exigia uma fonte suplementar.
         </div>
       </div>
 
@@ -143,10 +143,10 @@ export function Explanation() {
           </h3>
           <div className="space-y-4 text-sm text-slate-600 dark:text-slate-300">
             <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
-              <p className="font-bold text-slate-800 dark:text-slate-100">MAPGEO2015 / hgeoHNOR (IBGE)</p>
+              <p className="font-bold text-slate-800 dark:text-slate-100">hgeoHNOR2025 (IBGE)</p>
               <p className="text-xs mt-1 text-slate-500 dark:text-slate-400">
-                Oficial brasileiro, desktop Windows ou serviço online ponto-a-ponto. Aqui: a mesma fonte oficial via
-                API, em lote (~200 pontos por chamada) e direto no navegador.
+                Oficial brasileiro, modelagem por quase-geoide com spline bicúbica. Aqui: a mesma fonte oficial via
+                API, em lote (100 pontos por chamada) e direto no navegador.
               </p>
             </div>
             <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
@@ -181,7 +181,7 @@ export function Explanation() {
               <a href="https://servicodados.ibge.gov.br/api/docs/hgeohnor?versao=1" target="_blank" rel="noopener noreferrer" className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline">
                 API hgeoHNOR — IBGE ↗
               </a>
-              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">Ondulação geoidal oficial (hgeoHNOR/MAPGEO2015), referida ao RN2015.</span>
+              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">Quase-geoide oficial hgeoHNOR2025, altitude normal REALT-2018 (DVB-I/DVB-S).</span>
             </li>
             <li>
               <a href="https://earth-info.nga.mil/#/geospatial-information/gravity-geoid" target="_blank" rel="noopener noreferrer" className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline">
@@ -221,23 +221,23 @@ export function Explanation() {
           <div className="space-y-4 text-sm text-slate-600 dark:text-slate-400">
             <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
               <span className="font-medium">Modelo Principal</span>
-              <span className="font-mono text-ibge-blue">hgeoHNOR2020</span>
+              <span className="font-mono text-ibge-blue">hgeoHNOR2025</span>
             </div>
             <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
               <span className="font-medium">Datum de Referência</span>
               <span className="font-mono text-ibge-blue">SIRGAS2000 / WGS84</span>
             </div>
             <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
-              <span className="font-medium">Vertical Datum</span>
-              <span className="font-mono text-ibge-blue">Imbituba (SC) / Santana (AP)</span>
+              <span className="font-medium">Datum vertical</span>
+              <span className="font-mono text-ibge-blue">DVB-I (Imbituba/SC) / DVB-S (Santana/AP)</span>
             </div>
             <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
               <span className="font-medium">Realização Vertical</span>
-              <span className="font-mono text-ibge-blue">REALT-2018 (RN2015)</span>
+              <span className="font-mono text-ibge-blue">REALT-2018 (DVB-I / DVB-S)</span>
             </div>
             <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
               <span className="font-medium">Consulta em lote</span>
-              <span className="font-mono text-ibge-blue">GET /hgeohnor/pontos (~200 pts/chamada)</span>
+              <span className="font-mono text-ibge-blue">GET /hgeohnor/pontos (lotes de 100, 750 ms)</span>
             </div>
             <div className="flex justify-between py-2 border-b border-slate-100 dark:border-slate-800">
               <span className="font-medium">Modelo global alternativo</span>

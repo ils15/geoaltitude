@@ -1,11 +1,10 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, '.', '');
+export default defineConfig(() => {
   return {
     plugins: [
       react(),
@@ -24,7 +23,7 @@ export default defineConfig(({ mode }) => {
           name: 'OpenGeoaltitude',
           short_name: 'OpenGeoaltitude',
           description:
-            'Conversão de altitudes geométricas (h) em ortométricas (H) com o geóide oficial do IBGE e modelos globais abertos. UTM, datums, ITRF, DEM e serviços abertos — offline.',
+            'Conversão de altitudes geométricas (h) em altitudes normais (H), compatíveis com a REALT-2018, com o quase-geoide oficial do IBGE e modelos globais abertos. UTM, datums, ITRF, DEM e serviços abertos — offline.',
           start_url: './',
           scope: './',
           display: 'standalone',
@@ -36,7 +35,8 @@ export default defineConfig(({ mode }) => {
         workbox: {
           navigateFallback: 'index.html',
           globPatterns: ['**/*.{js,css,html,svg,woff2}'],
-          // chunks pesados lazy (plotly ~5 MB, egm96 ~2,8 MB) precisam passar do limite padrão de 2 MiB
+          // Chunks pesados carregados sob demanda (egm96 ~2,8 MB; xlsx ~0,5 MB; jspdf + html2canvas ~0,4 MB)
+          // passam do limite padrão de 2 MiB do Workbox.
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
           runtimeCaching: [
             {
@@ -60,9 +60,6 @@ export default defineConfig(({ mode }) => {
         },
       }),
     ],
-    define: {
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
-    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

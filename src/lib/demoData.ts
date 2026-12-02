@@ -1,18 +1,18 @@
 /**
  * Dataset de demonstração do GeoAlt — 13 pontos pelo Brasil com altitudes
- * elipsoidais (h) derivadas de altitudes ortométricas (H) realistas:
+ * elipsoidais (h) derivadas de altitudes normais (H) realistas:
  *
- *   h = H + N, com N consultado no modelo geoidal oficial do IBGE (hgeoHNOR,
+ *   h = H + N, com N consultado no quase-geoide oficial do IBGE (hgeoHNOR,
  *   capturado em 10/2026). Por isso, quando o app calcular H = h − N, os
- *   valores voltam exatamente para as altitudes ortométricas esperadas.
+ *   valores voltam exatamente para as altitudes normais esperadas.
  *
  * Observações pedagógicas embutidas nos dados:
  *  - Belém: N ≈ −25,7 m (a depressão do geóide na foz do Amazonas) → o h
  *    elipsoidal fica NEGATIVO no litoral norte;
  *  - Sul (Curitiba/Porto Alegre): N é POSITIVO (+4 a +5 m), geóide acima do
  *    elipsoide;
- *  - Pico da Neblina: a API responde com o modelo MAPGEO2015_OESTE (região
- *    oeste usa MAPGEO2015 como fallback).
+ *  - Pico da Neblina: oeste do AM, hoje coberto pela grade 2025 (a antiga
+ *    grade suplementar do oeste foi removida e a API retorna valor numérico).
  */
 
 export interface DemoPoint {
