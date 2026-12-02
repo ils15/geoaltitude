@@ -4,6 +4,12 @@ dist/
 coverage/
 .pantheon/
 test-results/
+playwright-report/
+blob-report/
+.vitest/
+.vite/
+*.tsbuildinfo
+.eslintcache
 .DS_Store
 *.log
 .env*

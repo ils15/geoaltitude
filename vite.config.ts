@@ -46,7 +46,7 @@ export default defineConfig(() => {
               options: { cacheName: 'egm96-grid', expiration: { maxEntries: 4, maxAgeSeconds: 60 * 60 * 24 * 365 } },
             },
             {
-              // grade EGM2008: baixada sob demanda, fica offline para sempre
+              // grade EGM2008: baixada sob demanda e mantida em cache por 1 ano (renovada a cada uso)
               urlPattern: /geoid\/egm2008-10\.bin$/,
               handler: 'CacheFirst',
               options: { cacheName: 'egm2008-grid', expiration: { maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 365 } },
@@ -66,8 +66,8 @@ export default defineConfig(() => {
       },
     },
     server: {
-      // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
+      // HMR pode ser desligado definindo DISABLE_HMR=true (útil em ambientes de agente,
+      // onde o reload automático causa flicker durante as edições).
       hmr: process.env.DISABLE_HMR !== 'true',
     },
   };

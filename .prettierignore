@@ -1,0 +1,5 @@
+# Artefatos de build e relatórios não entram no format check.
+dist/
+coverage/
+playwright-report/
+*.tif
