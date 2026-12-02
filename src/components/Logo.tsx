@@ -1,5 +1,3 @@
-import React from 'react';
-
 /** Marca do OpenGeoaltitude: globo em wireframe + pico com ponto de medição. */
 export function Logo({ size = 36 }: { size?: number }) {
   return (

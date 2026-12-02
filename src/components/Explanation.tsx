@@ -1,4 +1,3 @@
-import React from 'react';
 import { Satellite, Mountain, BookOpen, ShieldCheck, Sparkles, Zap, Globe } from 'lucide-react';
 
 export function Explanation() {

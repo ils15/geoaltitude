@@ -49,6 +49,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build -- --base=/geoaltitude/
+      - name: Bundle budget + invariantes offline
+        run: npm run check:bundle
       - id: ref
         run: echo "is_main=${{ github.ref == 'refs/heads/main' }}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3

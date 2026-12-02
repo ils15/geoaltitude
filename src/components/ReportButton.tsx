@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { FileText, Loader2 } from 'lucide-react';
 import type { HgeoResult } from '../lib/api';
-import { downloadReport } from '../lib/report';
 import { toast } from 'react-hot-toast';
 
 export function ReportButton({ results }: { results: HgeoResult[]; elementId?: string }) {
   const [loading, setLoading] = useState(false);
 
-  const generate = () => {
+  const generate = async () => {
     setLoading(true);
     try {
+      // jsPDF só é baixado quando o usuário realmente exporta (chunk `jspdf-*`).
+      const { downloadReport } = await import('../lib/report');
       downloadReport(results);
       toast.success('Relatório PDF gerado com sucesso!');
     } catch (err) {
@@ -23,7 +24,7 @@ export function ReportButton({ results }: { results: HgeoResult[]; elementId?: s
   return (
     <button
       type="button"
-      onClick={generate}
+      onClick={() => void generate()}
       disabled={loading}
       className="flex items-center gap-2 px-4 py-1.5 bg-ibge-blue dark:bg-ibge-blue text-white hover:bg-ibge-blue/90 rounded-lg text-sm font-bold transition-all duration-200 cursor-pointer shadow-md shadow-ibge-blue/20 active:scale-95 disabled:opacity-50"
     >

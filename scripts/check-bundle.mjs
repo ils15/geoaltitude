@@ -1,0 +1,217 @@
+#!/usr/bin/env node
+/* global process, console -- script de build roda no Node, não no bundle de browser */
+/**
+ * Orçamento de bundle pós-build + invariantes de carregamento offline (sem
+ * dependências externas).
+ *
+ * Roda sobre o `dist/` já gerado por `npm run build` e falha (exit 1) se:
+ *
+ *   Tamanho
+ *   a) o chunk de entrada `index-<hash>.js` passar de 2,5 MB;
+ *   b) o chunk do EGM96 `egm96-universal.esm-<hash>.js` passar de 3,2 MB;
+ *   c) o total de JS em `dist/assets` passar de 7,5 MB;
+ *   d) faltar algum chunk esperado (egm96, xlsx, jspdf, report, preload-helper)
+ *      — os nomes precisam casar inteiros, não só prefixo;
+ *
+ *   Offline / PWA (regressões que quebram o app aberto sem rede)
+ *   e) `dist/index.html` tiver `modulepreload` de jspdf/xlsx/report (chunks que
+ *      ficam fora do precache — ver `globIgnores` no vite.config.ts);
+ *   f) o entry importar estaticamente `./jspdf-…`, `./xlsx-…` ou `./report-…`;
+ *   g) algum import estático do entry não estiver no precache de `dist/sw.js`;
+ *   h) `dist/sw.js` não precachear o EGM96/entry/preload-helper/report, ou precachear
+ *      jspdf/xlsx (efeito colateral de mexer no `globIgnores`).
+ *
+ * Uso: node scripts/check-bundle.mjs [--dir=dist]
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
+const MB = 1024 * 1024;
+
+const LIMITS = {
+  entry: 2.5 * MB,
+  egm96: 3.2 * MB,
+  total: 7.5 * MB,
+};
+
+/** Hash emitido pelo bundler: 8 caracteres base64-url. */
+const H = '[A-Za-z0-9_-]{8}';
+
+/** Nomes estritos dos chunks que o build precisa emitir (sem prefixo solto). */
+const CHUNKS = {
+  entry: new RegExp(`^index-${H}\\.js$`),
+  egm96: new RegExp(`^egm96-universal\\.esm-${H}\\.js$`),
+  xlsx: new RegExp(`^xlsx-${H}\\.js$`),
+  jspdf: new RegExp(`^jspdf-${H}\\.js$`),
+  report: new RegExp(`^report-${H}\\.js$`),
+  preloadHelper: new RegExp(`^preload-helper-${H}\\.js$`),
+};
+
+/** Chunks carregados sob demanda: precisam existir separados do entry. */
+const REQUIRED_CHUNKS = ['egm96', 'xlsx', 'jspdf', 'report', 'preloadHelper'];
+
+/**
+ * Chunks que NÃO podem ser pré-carregados pelo entry nem importados estaticamente:
+ * são pesados e carregados só sob demanda (`import()`).
+ */
+const DEFERRED_CHUNKS = ['jspdf', 'xlsx', 'report'];
+
+/**
+ * Chunks que NÃO podem estar no precache (`globIgnores` no vite.config.ts): o install
+ * do service worker economiza ~1,24 MB e eles entram em `export-chunks` no 1º uso.
+ */
+const UNPRECACHED_CHUNKS = ['jspdf', 'xlsx'];
+
+/** Chunks cujo precache é obrigatório para o app abrir offline. */
+const PRECACHED_CHUNKS = ['entry', 'egm96', 'preloadHelper', 'report'];
+
+const dirArg = process.argv.find((a) => a.startsWith('--dir='));
+const distDir = join(ROOT, dirArg ? dirArg.slice('--dir='.length) : 'dist');
+const assetsDir = join(distDir, 'assets');
+
+const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
+const mb = (bytes) => `${(bytes / MB).toFixed(2)} MB`;
+const list = (items) => items.map((i) => `\`${i}\``).join(', ');
+
+let files;
+try {
+  files = readdirSync(assetsDir)
+    .filter((f) => f.endsWith('.js'))
+    .map((f) => ({ name: f, size: statSync(join(assetsDir, f)).size }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+} catch {
+  console.error(`check-bundle: nenhum bundle em ${assetsDir}. Rode "npm run build" antes.`);
+  process.exit(1);
+}
+
+if (files.length === 0) {
+  console.error(`check-bundle: ${assetsDir} não tem arquivos .js. Rode "npm run build" antes.`);
+  process.exit(1);
+}
+
+const failures = [];
+const names = files.map((f) => f.name);
+const total = files.reduce((sum, f) => sum + f.size, 0);
+const byName = (pattern) => files.filter((f) => pattern.test(f.name)).sort((a, b) => b.size - a.size)[0];
+
+// ---------------------------------------------------------------- tamanhos
+
+const entry = byName(CHUNKS.entry);
+if (!entry) failures.push(`chunk de entrada ${CHUNKS.entry} não encontrado em dist/assets`);
+else if (entry.size > LIMITS.entry) failures.push(`${entry.name} tem ${mb(entry.size)} (limite ${mb(LIMITS.entry)})`);
+
+const egm96 = byName(CHUNKS.egm96);
+if (egm96 && egm96.size > LIMITS.egm96)
+  failures.push(`${egm96.name} tem ${mb(egm96.size)} (limite ${mb(LIMITS.egm96)})`);
+
+if (total > LIMITS.total) failures.push(`total de JS ${mb(total)} (limite ${mb(LIMITS.total)})`);
+
+// ------------------------------------------------- nomes estritos dos chunks
+
+for (const label of REQUIRED_CHUNKS) {
+  if (!names.some((n) => CHUNKS[label].test(n)))
+    failures.push(`chunk ${label} ausente em dist/assets (esperado casar ${CHUNKS[label]})`);
+}
+
+// ------------------------------------- invariantes de carregamento (offline)
+
+const htmlPath = join(distDir, 'index.html');
+if (!existsSync(htmlPath)) {
+  failures.push('dist/index.html ausente — o build não gerou a página de entrada');
+} else {
+  const html = readFileSync(htmlPath, 'utf8');
+  const preloadHrefs = [...html.matchAll(/<link\b[^>]*>/g)]
+    .filter((m) => /\brel=["']modulepreload["']/.test(m[0]))
+    .map((m) => (m[0].match(/\bhref=["']([^"']+)["']/) ?? [])[1])
+    .filter(Boolean);
+
+  for (const label of DEFERRED_CHUNKS) {
+    if (preloadHrefs.some((href) => CHUNKS[label].test(basename(href))))
+      failures.push(
+        `dist/index.html faz modulepreload do chunk \`${label}\` (chunk fora do precache: app não abre offline)`
+      );
+  }
+}
+
+/**
+ * Imports estáticos do entry no bundle já minificado: `from"./x.js"` (named/default)
+ * e `import"./x.js"` (efeito colateral, sem `from`). O `import` precisa vir colado a
+ * uma aspa relativa — `import(` (dinâmico), `import.meta` e os literais de
+ * `__vite__mapDeps` (`"assets/…"`, sem `./`) não casam, então não há falso positivo
+ * em build saudável.
+ */
+const STATIC_RELATIVE_IMPORT = /(?:from\s*|import\s*)["']\.\/([^"']+)["']/g;
+const entryImports = [];
+if (entry) {
+  const source = readFileSync(join(assetsDir, entry.name), 'utf8');
+  for (const m of source.matchAll(STATIC_RELATIVE_IMPORT)) entryImports.push(m[1]);
+
+  for (const label of DEFERRED_CHUNKS) {
+    const re = new RegExp(`(?:from\\s*|import\\s*)["']\\./${label}-`);
+    if (re.test(source))
+      failures.push(`${entry.name} importa o chunk \`${label}\` estaticamente (deve ser import() dinâmico)`);
+  }
+}
+
+// ------------------------------------------------------ precache do service worker
+
+const swPath = join(distDir, 'sw.js');
+/** URLs no precache do Workbox (`precacheAndRoute([{url:"...",revision:...}, …])`). */
+let precache = [];
+if (!existsSync(swPath)) {
+  failures.push('dist/sw.js ausente — PWA/service worker não foi gerado');
+} else {
+  const sw = readFileSync(swPath, 'utf8');
+  const start = sw.indexOf('precacheAndRoute([');
+  const end = start === -1 ? -1 : sw.indexOf('],', start);
+  const precacheSection = start === -1 ? '' : sw.slice(start, end === -1 ? undefined : end);
+  precache = [...precacheSection.matchAll(/\{url:"([^"]+)"/g)].map((m) => m[1]).map((u) => basename(u));
+
+  for (const label of PRECACHED_CHUNKS) {
+    if (!precache.some((n) => CHUNKS[label].test(n)))
+      failures.push(`dist/sw.js não precacheia o chunk \`${label}\` (o app depende dele sem rede)`);
+  }
+  for (const label of UNPRECACHED_CHUNKS) {
+    if (precache.some((n) => CHUNKS[label].test(n)))
+      failures.push(`dist/sw.js precacheia o chunk \`${label}\` (deveria ficar fora do install, ver globIgnores)`);
+  }
+  if (!precache.includes('index.html'))
+    failures.push('dist/sw.js não precacheia index.html (abertura offline quebrada)');
+
+  for (const imported of entryImports) {
+    if (!precache.includes(imported))
+      failures.push(`import estático do entry \`${imported}\` não está no precache de dist/sw.js`);
+  }
+}
+
+// ------------------------------------------------------------------- relatório
+
+const pad = (s, n) => String(s).padEnd(n);
+console.log(`\nBundle em ${assetsDir}\n`);
+console.log(`${pad('chunk', 40)}${pad('tamanho', 12)}limite`);
+console.log('-'.repeat(64));
+for (const f of files) {
+  let limit = '';
+  if (entry && f.name === entry.name) limit = `<= ${mb(LIMITS.entry)}`;
+  if (egm96 && f.name === egm96.name) limit = `<= ${mb(LIMITS.egm96)}`;
+  console.log(`${pad(f.name, 40)}${pad(kb(f.size), 12)}${limit}`);
+}
+console.log('-'.repeat(64));
+console.log(`${pad(`TOTAL JS (${files.length} chunks)`, 40)}${pad(kb(total), 12)}<= ${mb(LIMITS.total)}`);
+console.log(
+  `\nChunks sob demanda: ${REQUIRED_CHUNKS.map((label) => {
+    const hit = files.find((f) => CHUNKS[label].test(f.name));
+    return `${label}=${hit ? kb(hit.size) : 'AUSENTE'}`;
+  }).join('  ')}\n`
+);
+if (precache.length > 0) console.log(`Precache (${precache.length} entradas): ${list(precache)}\n`);
+
+if (failures.length > 0) {
+  console.error('check-bundle: orçamento/invariantes quebrados');
+  for (const f of failures) console.error(`  - ${f}`);
+  process.exit(1);
+}
+
+console.log('check-bundle: OK — limites e invariantes offline respeitados.');

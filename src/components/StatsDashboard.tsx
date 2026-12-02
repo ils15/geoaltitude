@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { HgeoResult } from '../lib/api';
 import {
   Area,
@@ -297,11 +297,14 @@ export function StatsDashboard({ results }: { results: HgeoResult[] }) {
                     type="monotone"
                     name="Ondulação (N = h − H)"
                     dataKey="N"
+                    // recharts 3.11 removeu `baseLine`: a base da área agora vem de
+                    // `baseValue` (ou do valor da raiz). Fixamos 0 para a faixa de N
+                    // medir a ondulação a partir do elipsoide, e não do mínimo da série.
+                    baseValue={0}
                     stroke="#00a1e4"
                     strokeWidth={1.5}
                     fill="#00a1e4"
                     fillOpacity={0.4}
-                    baseLine={0}
                     connectNulls
                     isAnimationActive={false}
                   />

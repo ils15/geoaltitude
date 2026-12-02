@@ -16,10 +16,11 @@
     "test:watch": "vitest",
     "test:slice": "vitest run --reporter=dot",
     "e2e": "playwright test",
-    "verify": "npm run typecheck && npm run lint && npm run format:check && npm test"
+    "verify": "npm run typecheck && npm run lint && npm run format:check && npm test",
+    "check:bundle": "node scripts/check-bundle.mjs"
   },
   "dependencies": {
-    "@tailwindcss/vite": "^4.1.14",
+    "@tailwindcss/vite": "^4.3.5",
     "clsx": "^2.1.1",
     "egm96-universal": "^1.1.1",
     "jspdf": "^4.2.1",
@@ -42,7 +43,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.64.1",
+    "@playwright/test": "^1.65.2",
     "@types/geojson": "^7946.0.16",
     "@types/leaflet": "^1.9.21",
     "@types/leaflet-draw": "^1.0.13",
@@ -50,20 +51,20 @@
     "@types/node": "^22.14.0",
     "@types/papaparse": "^5.5.2",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^5.0.4",
+    "@vitejs/plugin-react": "^6.3.1",
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",
     "jsdom": "^30.1.3",
     "prettier": "^3.9.10",
-    "tailwindcss": "^4.1.14",
+    "tailwindcss": "^4.3.5",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.72.1",
-    "vite": "^6.4.6",
+    "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
   },
   "engines": {
-    "node": "^20.19.0 || >=22.12.0"
+    "node": ">=22.12.0"
   }
 }
