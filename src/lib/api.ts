@@ -112,8 +112,7 @@ export function isHgeoResultItem(value: unknown): value is HgeoResult {
   };
   const fator = item.fator_conversao;
   const hasFator =
-    (typeof fator === 'number' && Number.isFinite(fator)) ||
-    (typeof fator === 'string' && fator.trim() !== '');
+    (typeof fator === 'number' && Number.isFinite(fator)) || (typeof fator === 'string' && fator.trim() !== '');
   return Number.isFinite(coordinate(item.lat)) && Number.isFinite(coordinate(item.long)) && hasFator;
 }
 
@@ -221,14 +220,7 @@ function retryDelay(
  *   chamador sempre tem precedência sobre o timeout interno.
  */
 export async function fetchComRetry(url: string, options: FetchComRetryOptions = {}): Promise<Response> {
-  const {
-    signal,
-    maxAttempts = 2,
-    init,
-    fetchImpl = fetch,
-    sleep = abortableSleep,
-    random = Math.random,
-  } = options;
+  const { signal, maxAttempts = 2, init, fetchImpl = fetch, sleep = abortableSleep, random = Math.random } = options;
   const backoff = options.backoffMs ?? RETRY_BACKOFF_MS;
   const attempts = Math.max(1, maxAttempts);
   const attemptTimeoutMs = options.attemptTimeoutMs ?? ATTEMPT_TIMEOUT_MS;
@@ -272,11 +264,7 @@ export interface PontoRequestOptions {
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
 
-export async function getPontoDec(
-  lat: number,
-  lon: number,
-  options: PontoRequestOptions = {}
-): Promise<HgeoResult> {
+export async function getPontoDec(lat: number, lon: number, options: PontoRequestOptions = {}): Promise<HgeoResult> {
   const response = await fetchComRetry(`${IBGE_BASE}/ponto_dec?lat=${lat}&lon=${lon}`, {
     maxAttempts: 2,
     signal: options.signal,
@@ -334,10 +322,7 @@ export interface BatchRequestOptions {
  * concatena na ordem original: excesso de tamanho nunca vira "falha de rede".
  * Só um ponto isolado cuja URL passe do limite (coordenada absurda) é erro.
  */
-export async function getPontosBatch(
-  points: LatLonInput[],
-  options: BatchRequestOptions = {}
-): Promise<HgeoResult[]> {
+export async function getPontosBatch(points: LatLonInput[], options: BatchRequestOptions = {}): Promise<HgeoResult[]> {
   if (points.length === 0) return [];
 
   const url = buildPontosUrl(points);

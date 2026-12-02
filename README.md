@@ -19,19 +19,19 @@ A aba de conversões cobre UTM, LTM, ECEF, datum (SIRGAS2000, WGS84, SAD69(96), 
 
 O campo `modelo` de cada resultado identifica a versão usada; `versao`, `datum_vertical` e `consultado_em` viajam junto do ponto.
 
-| Aspecto | hgeoHNOR2025 (IBGE, divulgação 30/11/2026) |
-|---|---|
-| Base | `SAM_QGEOID2023` + correções por Colocação por Mínimos Quadrados |
-| Grades | 5′ `IMBI5` (Imbituba) + 2′ `SANT2` (Santana/AP) |
-| Interpolação | spline bicúbica sobre pontos centrais, entrada em SIRGAS2000 |
-| Resultado | altitude **normal** (REALT-2018), com **DVB-I** (Imbituba) ou **DVB-S** (Santana/AP) por ponto |
-| Estações / REQM | 1.410 SAT-RN · 5,58 cm nas 1.262 estações comuns |
+| Aspecto         | hgeoHNOR2025 (IBGE, divulgação 30/11/2026)                                                     |
+| --------------- | ---------------------------------------------------------------------------------------------- |
+| Base            | `SAM_QGEOID2023` + correções por Colocação por Mínimos Quadrados                               |
+| Grades          | 5′ `IMBI5` (Imbituba) + 2′ `SANT2` (Santana/AP)                                                |
+| Interpolação    | spline bicúbica sobre pontos centrais, entrada em SIRGAS2000                                   |
+| Resultado       | altitude **normal** (REALT-2018), com **DVB-I** (Imbituba) ou **DVB-S** (Santana/AP) por ponto |
+| Estações / REQM | 1.410 SAT-RN · 5,58 cm nas 1.262 estações comuns                                               |
 
 A cobertura é definida pela grade oficial (5′ Imbituba + 2′ Santana dentro do polígono), **não** por uma caixa envolvente: fora dela a API responde `fora_grid`, e o app exibe o aviso em vez de estimar um valor. Na maior parte do Brasil a diferença em relação ao modelo anterior (2020) é **inferior a 12 cm**; na Amazônia pode chegar a **~60 cm** — recalcule valores de `H` copiados de exemplos antigos antes de usar em projeto.
 
 ## Demo
 
-<https://ils15.github.io/geoaltitude/> — na aba de lote, clique em *Usar dados de exemplo* (13 pontos pelo Brasil) e depois em *Processar Agora*.
+<https://ils15.github.io/geoaltitude/> — na aba de lote, clique em _Usar dados de exemplo_ (13 pontos pelo Brasil) e depois em _Processar Agora_.
 
 Arquivo de exemplo: [`public/exemplos/geoalt_demo.csv`](public/exemplos/geoalt_demo.csv).
 

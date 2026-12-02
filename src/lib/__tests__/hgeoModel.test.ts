@@ -103,7 +103,15 @@ describe('isLegacyReprocessable — o que o reprocessamento deve reconsultar', (
   });
 
   it('importado/histórico sem versão, versão anterior ou futura conta como legado', () => {
-    for (const raw of [null, undefined, '', 'hgeoHNOR_IMBITUBA', 'hgeoHNOR2020_IMBITUBA', 'MAPGEO2015_OESTE', 'hgeoHNOR2027_IMBITUBA']) {
+    for (const raw of [
+      null,
+      undefined,
+      '',
+      'hgeoHNOR_IMBITUBA',
+      'hgeoHNOR2020_IMBITUBA',
+      'MAPGEO2015_OESTE',
+      'hgeoHNOR2027_IMBITUBA',
+    ]) {
       expect(isLegacyReprocessable(raw), String(raw)).toBe(true);
     }
   });

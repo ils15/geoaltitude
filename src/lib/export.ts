@@ -24,9 +24,7 @@ export function downloadText(content: string, filename: string, type: string) {
  */
 export function buildCsv(points: HgeoResult[]): string {
   const hasH = points.some((p) => p.h !== undefined);
-  const header = hasH
-    ? 'lat,lon,h,N,H,modelo,datum_vertical'
-    : 'lat,lon,fator_conversao,modelo,datum_vertical';
+  const header = hasH ? 'lat,lon,h,N,H,modelo,datum_vertical' : 'lat,lon,fator_conversao,modelo,datum_vertical';
   const csv = [header];
   points.forEach((p) => {
     const modelo = p.modelo ?? '';

@@ -18,9 +18,7 @@ const legado2020: HgeoResult = {
 };
 
 function stubFetch(payload: unknown) {
-  const fetchMock = vi.fn((_input: string) =>
-    Promise.resolve({ ok: true, json: () => Promise.resolve(payload) })
-  );
+  const fetchMock = vi.fn((_input: string) => Promise.resolve({ ok: true, json: () => Promise.resolve(payload) }));
   vi.stubGlobal('fetch', fetchMock);
   return fetchMock;
 }
@@ -404,7 +402,9 @@ describe('reprocessResults — reconsulta preservando dados locais', () => {
       H: 13.16,
     };
     const b: HgeoResult = { ...a, lat: '3.5', long: '4.5', h: 20, H: 23.16 };
-    stubFetch([{ lat: '1.5', long: '2.5', fator_conversao: '-3.078', incerteza: '0.05', modelo: 'hgeoHNOR2025_IMBITUBA' }]);
+    stubFetch([
+      { lat: '1.5', long: '2.5', fator_conversao: '-3.078', incerteza: '0.05', modelo: 'hgeoHNOR2025_IMBITUBA' },
+    ]);
 
     const outcome = await reprocessResults([a, b], { sleep: noSleep });
 

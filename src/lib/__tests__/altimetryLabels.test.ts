@@ -57,9 +57,7 @@ describe('altimetryLabels — semântica de altitude normal', () => {
     expect(provenanceLine({ modelo: 'hgeoHNOR_IMBITUBA', ...stamped })).toBe(
       'Modelo: hgeoHNOR_IMBITUBA · DVB-I · consultado em 02/12/2026'
     );
-    expect(provenanceLine({ modelo: 'fora_grid', ...stamped })).toBe(
-      'Modelo: fora_grid · consultado em 02/12/2026'
-    );
+    expect(provenanceLine({ modelo: 'fora_grid', ...stamped })).toBe('Modelo: fora_grid · consultado em 02/12/2026');
     expect(provenanceLine({ ...stamped })).toBe('Modelo: hgeoHNOR · consultado em 02/12/2026');
   });
 

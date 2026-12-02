@@ -1,11 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import {
-  buildProject,
-  buildShareHash,
-  parseProjectDocument,
-  parseProjectFile,
-  readShareHash,
-} from '../project';
+import { buildProject, buildShareHash, parseProjectDocument, parseProjectFile, readShareHash } from '../project';
 import type { HgeoResult } from '../api';
 
 const legacy2020: HgeoResult = {
@@ -74,17 +68,12 @@ describe('projeto .geoalt.json — v2 com leitor v1', () => {
 
     expect(parsed.version).toBe(2);
     expect(parsed.geoid).toEqual({ modelo: 'hgeoHNOR2025_SANTANA', versao: '2025' });
-    expect(parsed.results.map((r) => r.modelo)).toEqual([
-      'hgeoHNOR2025_SANTANA',
-      'hgeoHNOR2020_IMBITUBA',
-    ]);
+    expect(parsed.results.map((r) => r.modelo)).toEqual(['hgeoHNOR2025_SANTANA', 'hgeoHNOR2020_IMBITUBA']);
   });
 
   it('rejeita arquivo que não é projeto e versão desconhecida', () => {
     expect(() => parseProjectFile(JSON.stringify({ app: 'outro', results: [] }))).toThrow();
-    expect(() =>
-      parseProjectFile(JSON.stringify({ app: 'geoalt', version: 3, results: [] }))
-    ).toThrow();
+    expect(() => parseProjectFile(JSON.stringify({ app: 'geoalt', version: 3, results: [] }))).toThrow();
     expect(() => parseProjectFile(JSON.stringify({ app: 'geoalt', version: 2, results: 'x' }))).toThrow();
   });
 
@@ -108,9 +97,7 @@ describe('projeto .geoalt.json — v2 com leitor v1', () => {
 
 describe('hash de compartilhamento — v2 com leitura v1', () => {
   it('hash v1 continua legível', async () => {
-    const hash = `#p=${encodeURIComponent(
-      JSON.stringify({ app: 'geoalt', v: 1, results: [legacy2020] })
-    )}`;
+    const hash = `#p=${encodeURIComponent(JSON.stringify({ app: 'geoalt', v: 1, results: [legacy2020] }))}`;
 
     await expect(readShareHash(hash)).resolves.toEqual([legacy2020]);
   });
@@ -152,9 +139,7 @@ describe('hash de compartilhamento — v2 com leitura v1', () => {
   });
 
   it('rejeita hash de versão desconhecida e hash inválido', async () => {
-    const badVersion = `#p=${encodeURIComponent(
-      JSON.stringify({ app: 'geoalt', v: 3, results: [legacy2020] })
-    )}`;
+    const badVersion = `#p=${encodeURIComponent(JSON.stringify({ app: 'geoalt', v: 3, results: [legacy2020] }))}`;
 
     await expect(readShareHash(badVersion)).resolves.toBeNull();
     await expect(readShareHash('#p=%%%')).resolves.toBeNull();
@@ -162,9 +147,7 @@ describe('hash de compartilhamento — v2 com leitura v1', () => {
   });
 
   it('itens inválidos no hash são descartados na leitura', async () => {
-    const hash = `#p=${encodeURIComponent(
-      JSON.stringify({ app: 'geoalt', v: 2, results: [1, current2025] })
-    )}`;
+    const hash = `#p=${encodeURIComponent(JSON.stringify({ app: 'geoalt', v: 2, results: [1, current2025] }))}`;
 
     await expect(readShareHash(hash)).resolves.toEqual([current2025]);
   });

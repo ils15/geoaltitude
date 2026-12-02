@@ -187,7 +187,9 @@ export function ResultsView({
       if (outcome.atualizados > 0) {
         const notaFora = outcome.foraDaGrade > 0 ? ` · ${outcome.foraDaGrade} fora da grade (mantidos)` : '';
         const notaFalhas = outcome.falhas > 0 ? ` · ${outcome.falhas} com falha (mantidos)` : '';
-        toast.success(`Reprocessados ${outcome.atualizados} ponto(s) com o modelo hgeoHNOR 2025${notaFora}${notaFalhas}.`);
+        toast.success(
+          `Reprocessados ${outcome.atualizados} ponto(s) com o modelo hgeoHNOR 2025${notaFora}${notaFalhas}.`
+        );
       } else if (outcome.falhas > 0) {
         toast.error(`Nenhum ponto pôde ser reprocessado: ${outcome.falhas} falha(s) de consulta.`);
       } else {
@@ -293,10 +295,7 @@ export function ResultsView({
           className="mx-6 mt-4 flex flex-col gap-3 rounded-xl border border-amber-300/80 bg-amber-50 px-4 py-3 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100 sm:flex-row sm:items-center sm:justify-between"
         >
           <div className="flex items-start gap-2">
-            <RefreshCw
-              className={`mt-0.5 h-4 w-4 shrink-0 ${reprocessing ? 'animate-spin' : ''}`}
-              aria-hidden="true"
-            />
+            <RefreshCw className={`mt-0.5 h-4 w-4 shrink-0 ${reprocessing ? 'animate-spin' : ''}`} aria-hidden="true" />
             <div>
               <p className="text-sm font-semibold">Resultados de modelo anterior — reprocessar</p>
               <p className="text-xs text-amber-800 dark:text-amber-200">
@@ -367,9 +366,7 @@ export function ResultsView({
             <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-ibge-green/30 dark:border-ibge-green/50 shadow-sm relative overflow-hidden">
               <div className="absolute top-0 right-0 w-16 h-16 bg-ibge-green/20 dark:bg-ibge-green/30 rounded-bl-full -mr-8 -mt-8 z-0"></div>
               <div className="relative z-10">
-                <p className="text-xs text-ibge-green dark:text-ibge-green font-medium mb-1">
-                  {ALTITUDE_NORMAL_LABEL}
-                </p>
+                <p className="text-xs text-ibge-green dark:text-ibge-green font-medium mb-1">{ALTITUDE_NORMAL_LABEL}</p>
                 <p className="text-2xl font-bold text-ibge-green dark:text-ibge-green">
                   {singleResultWithH.H?.toFixed(3)} <span className="text-sm font-normal text-ibge-green">m</span>
                 </p>

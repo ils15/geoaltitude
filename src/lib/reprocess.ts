@@ -17,14 +17,7 @@
  * ({@link COORD_TOLERANCE}): resposta curta/deslocada nunca atribui ζ ao ponto
  * seguinte em silêncio — vira falha.
  */
-import {
-  abortableSleep,
-  chunkPoints,
-  getPontoDec,
-  getPontosBatch,
-  isForaGrid,
-  type HgeoResult,
-} from './api';
+import { abortableSleep, chunkPoints, getPontoDec, getPontosBatch, isForaGrid, type HgeoResult } from './api';
 import { orthometricHeight, parseFatorConversao } from './geodesy';
 import { isLegacyReprocessable, parseHgeoModel } from './hgeoModel';
 

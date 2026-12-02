@@ -19,15 +19,14 @@ export function createEgm2008Model(buffer: ArrayBuffer): Egm2008Model {
   const unitMeters = view.getInt16(12, true) / 100;
   const dataOffset = 14;
 
-  const cmAt = (row: number, col: number): number =>
-    view.getInt16(dataOffset + (row * w + col) * 2, true);
+  const cmAt = (row: number, col: number): number => view.getInt16(dataOffset + (row * w + col) * 2, true);
 
   return {
     undulation(lat: number, lon: number): number {
       if (Math.abs(lat) > 90) throw new Error('Latitude deve estar entre -90° e 90°.');
       // coordenadas contínuas na grade
       const y = ((90 - lat) / 180) * (h - 1);
-      const lonNorm = (((lon % 360) + 360) % 360);
+      const lonNorm = ((lon % 360) + 360) % 360;
       const x = (lonNorm / 360) * (w - 1);
 
       const y0 = Math.min(Math.floor(y), h - 2);
@@ -40,11 +39,7 @@ export function createEgm2008Model(buffer: ArrayBuffer): Egm2008Model {
       const c01 = cmAt(y0 + 1, x0);
       const c11 = cmAt(y0 + 1, x0 + 1);
 
-      const cm =
-        c00 * (1 - fx) * (1 - fy) +
-        c10 * fx * (1 - fy) +
-        c01 * (1 - fx) * fy +
-        c11 * fx * fy;
+      const cm = c00 * (1 - fx) * (1 - fy) + c10 * fx * (1 - fy) + c01 * (1 - fx) * fy + c11 * fx * fy;
       return cm * unitMeters;
     },
   };

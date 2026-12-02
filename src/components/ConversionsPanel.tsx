@@ -653,10 +653,7 @@ function AltimetrySection() {
     } catch (err) {
       setLookup({
         loading: false,
-        error:
-          err instanceof ForaDaGradeError
-            ? coverageHint(err.lat, err.lon)
-            : errorMessage(err),
+        error: err instanceof ForaDaGradeError ? coverageHint(err.lat, err.lon) : errorMessage(err),
       });
     }
   };
@@ -881,10 +878,7 @@ function AltimetrySection() {
               <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                 N preenchido na calculadora · <span className="font-mono font-semibold">{lookup.modelo}</span> · fonte:{' '}
                 {lookup.fonte}
-                {incertezaFmt !== null && (
-                  <> · Incerteza: {incertezaFmt}</>
-                )}{' '}
-                ·{' '}
+                {incertezaFmt !== null && <> · Incerteza: {incertezaFmt}</>} ·{' '}
                 {modelId === 'HGEOHNOR'
                   ? `${altitudeNormalSubtitle(lookup.modelo)}.`
                   : 'MSL do EGM96 (mesma referência de arquivos KML).'}

@@ -430,8 +430,8 @@ export default function App() {
               </p>
             </div>
             <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400 max-w-xs">
-              Conversão de altitudes geométricas (h) em normais (H) com o quase-geoide oficial do IBGE e modelos
-              globais abertos — processado integralmente no seu navegador, sem armazenar nada.
+              Conversão de altitudes geométricas (h) em normais (H) com o quase-geoide oficial do IBGE e modelos globais
+              abertos — processado integralmente no seu navegador, sem armazenar nada.
             </p>
             <p className="mt-3 flex items-center gap-1.5 text-[11px] text-slate-400 dark:text-slate-500">
               <span className="inline-block w-2 h-2 rounded-full bg-ibge-green animate-pulse" aria-hidden="true" />
@@ -445,22 +445,42 @@ export default function App() {
             </p>
             <ul className="space-y-2 text-xs text-slate-500 dark:text-slate-400">
               <li>
-                <a href="https://servicodados.ibge.gov.br/api/docs/hgeohnor?versao=1" target="_blank" rel="noopener noreferrer" className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors">
+                <a
+                  href="https://servicodados.ibge.gov.br/api/docs/hgeohnor?versao=1"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors"
+                >
                   Modelo hgeoHNOR (IBGE) · API ↗
                 </a>
               </li>
               <li>
-                <a href="https://earth-info.nga.mil/" target="_blank" rel="noopener noreferrer" className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors">
+                <a
+                  href="https://earth-info.nga.mil/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors"
+                >
                   EGM96 e EGM2008 · NGA (avaliados localmente) ↗
                 </a>
               </li>
               <li>
-                <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors">
+                <a
+                  href="https://open-meteo.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors"
+                >
                   Terreno: Copernicus DEM GLO-90 via Open-Meteo ↗
                 </a>
               </li>
               <li>
-                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors">
+                <a
+                  href="https://www.openstreetmap.org/copyright"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors"
+                >
                   Mapas e endereços © OpenStreetMap ↗
                 </a>
               </li>
@@ -473,21 +493,39 @@ export default function App() {
             </p>
             <ul className="space-y-2 text-xs text-slate-500 dark:text-slate-400">
               <li>
-                <a href="https://github.com/ils15/geoaltitude" target="_blank" rel="noopener noreferrer" className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors">
+                <a
+                  href="https://github.com/ils15/geoaltitude"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors"
+                >
                   Código aberto (GitHub) ↗
                 </a>
               </li>
               <li>
-                <a href="https://github.com/ils15/geoaltitude/blob/main/ROADMAP.md" target="_blank" rel="noopener noreferrer" className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors">
+                <a
+                  href="https://github.com/ils15/geoaltitude/blob/main/ROADMAP.md"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors"
+                >
                   Roadmap de evolução ↗
                 </a>
               </li>
               <li>
-                <a href="https://github.com/ils15/geoaltitude/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors">
+                <a
+                  href="https://github.com/ils15/geoaltitude/blob/main/LICENSE"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors"
+                >
                   Licença Apache 2.0 ↗
                 </a>
               </li>
-              <li className="pt-1">Integrado a: <span className="font-medium text-slate-600 dark:text-slate-300">IBGE · OSM · Copernicus · NGA</span></li>
+              <li className="pt-1">
+                Integrado a:{' '}
+                <span className="font-medium text-slate-600 dark:text-slate-300">IBGE · OSM · Copernicus · NGA</span>
+              </li>
             </ul>
           </div>
         </div>

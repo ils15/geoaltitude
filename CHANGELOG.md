@@ -50,6 +50,7 @@ e resiliência de lote.
 ## [1.0.0] — 2026-10-30
 
 ### Adicionado
+
 - Núcleo geodésico próprio validado contra o PROJ: UTM ↔ geográficas (Krüger 6ª
   ordem), LTM (Transversa Local), ECEF, datums (SIRGAS2000, WGS84, SAD69/96,
   SAD69 clássico, Córrego Alegre EPSG:6193), GMS, unidades (m/km/ft/ftUS/mi),

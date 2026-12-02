@@ -7,7 +7,11 @@ describe('parseGeoJson', () => {
     const r = parseGeoJson({
       type: 'FeatureCollection',
       features: [
-        { type: 'Feature', properties: { name: 'Sede' }, geometry: { type: 'Point', coordinates: [-46.6333, -23.5505, 760] } },
+        {
+          type: 'Feature',
+          properties: { name: 'Sede' },
+          geometry: { type: 'Point', coordinates: [-46.6333, -23.5505, 760] },
+        },
         { type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [-43.1729, -22.9068] } },
       ],
     });
@@ -24,7 +28,18 @@ describe('parseGeoJson', () => {
         {
           type: 'Feature',
           properties: { name: 'Talhão' },
-          geometry: { type: 'Polygon', coordinates: [[[-46, -23], [-45, -23], [-45, -22], [-46, -22], [-46, -23]]] },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [
+              [
+                [-46, -23],
+                [-45, -23],
+                [-45, -22],
+                [-46, -22],
+                [-46, -23],
+              ],
+            ],
+          },
         },
       ],
     });

@@ -19,8 +19,9 @@ export function Explanation() {
           </div>
 
           <p className="text-slate-600 dark:text-slate-300 mb-10 leading-relaxed text-xl max-w-3xl">
-            O OpenGeoaltitude utiliza o modelo <strong className="text-ibge-blue dark:text-ibge-light-blue">hgeoHNOR2025</strong>
-            , o quase-geoide oficial do Sistema Geodésico Brasileiro (SGB), em vigor desde 30/11/2026. Esta tecnologia permite a determinação da
+            O OpenGeoaltitude utiliza o modelo{' '}
+            <strong className="text-ibge-blue dark:text-ibge-light-blue">hgeoHNOR2025</strong>, o quase-geoide oficial
+            do Sistema Geodésico Brasileiro (SGB), em vigor desde 30/11/2026. Esta tecnologia permite a determinação da
             altitude física (altitude normal) a partir de coordenadas espaciais.
           </p>
 
@@ -145,8 +146,8 @@ export function Explanation() {
             <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
               <p className="font-bold text-slate-800 dark:text-slate-100">hgeoHNOR2025 (IBGE)</p>
               <p className="text-xs mt-1 text-slate-500 dark:text-slate-400">
-                Oficial brasileiro, modelagem por quase-geoide com spline bicúbica. Aqui: a mesma fonte oficial via
-                API, em lote (100 pontos por chamada) e direto no navegador.
+                Oficial brasileiro, modelagem por quase-geoide com spline bicúbica. Aqui: a mesma fonte oficial via API,
+                em lote (100 pontos por chamada) e direto no navegador.
               </p>
             </div>
             <div className="p-3 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
@@ -178,34 +179,69 @@ export function Explanation() {
           </h3>
           <ul className="space-y-3 text-xs text-slate-600 dark:text-slate-300">
             <li>
-              <a href="https://servicodados.ibge.gov.br/api/docs/hgeohnor?versao=1" target="_blank" rel="noopener noreferrer" className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline">
+              <a
+                href="https://servicodados.ibge.gov.br/api/docs/hgeohnor?versao=1"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline"
+              >
                 API hgeoHNOR — IBGE ↗
               </a>
-              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">Quase-geoide oficial hgeoHNOR2025, altitude normal REALT-2018 (DVB-I/DVB-S).</span>
+              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">
+                Quase-geoide oficial hgeoHNOR2025, altitude normal REALT-2018 (DVB-I/DVB-S).
+              </span>
             </li>
             <li>
-              <a href="https://earth-info.nga.mil/#/geospatial-information/gravity-geoid" target="_blank" rel="noopener noreferrer" className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline">
+              <a
+                href="https://earth-info.nga.mil/#/geospatial-information/gravity-geoid"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline"
+              >
                 EGM96 e EGM2008 — NGA ↗
               </a>
-              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">Modelos globais abertos (grids 15′ e 5′/10′) avaliados no navegador.</span>
+              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">
+                Modelos globais abertos (grids 15′ e 5′/10′) avaliados no navegador.
+              </span>
             </li>
             <li>
-              <a href="https://geographiclib.sourceforge.io/" target="_blank" rel="noopener noreferrer" className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline">
+              <a
+                href="https://geographiclib.sourceforge.io/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline"
+              >
                 GeographicLib / GeoidEval ↗
               </a>
-              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">Âncoras independentes usadas nos testes dos modelos globais.</span>
+              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">
+                Âncoras independentes usadas nos testes dos modelos globais.
+              </span>
             </li>
             <li>
-              <a href="https://proj.org/" target="_blank" rel="noopener noreferrer" className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline">
+              <a
+                href="https://proj.org/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline"
+              >
                 PROJ / EPSG ↗
               </a>
-              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">Parâmetros de datum (SAD69, Córrego Alegre, ITRF) e vetores de validação UTM/LTM/ECEF.</span>
+              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">
+                Parâmetros de datum (SAD69, Córrego Alegre, ITRF) e vetores de validação UTM/LTM/ECEF.
+              </span>
             </li>
             <li>
-              <a href="https://geoftp.ibge.gov.br/metodos_e_outros_documentos_de_referencia/normas/rpr_01_2015_sirgas2000.pdf" target="_blank" rel="noopener noreferrer" className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline">
+              <a
+                href="https://geoftp.ibge.gov.br/metodos_e_outros_documentos_de_referencia/normas/rpr_01_2015_sirgas2000.pdf"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-medium text-ibge-blue dark:text-ibge-light-blue hover:underline"
+              >
                 R.PR 01/2015 — IBGE ↗
               </a>
-              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">Transformação oficial para SIRGAS2000 (grades CA61/CA7072/SAD69) e REALT-2018.</span>
+              <span className="block text-slate-400 dark:text-slate-500 mt-0.5">
+                Transformação oficial para SIRGAS2000 (grades CA61/CA7072/SAD69) e REALT-2018.
+              </span>
             </li>
           </ul>
         </div>
@@ -264,9 +300,9 @@ export function Explanation() {
             Privacidade
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-6">
-            O OpenGeoaltitude opera sob uma política de <strong>Retenção Zero</strong>. Suas coordenadas e arquivos CSV são
-            processados de forma efêmera. Nenhuma informação de projeto é armazenada em nossos bancos de dados após o
-            processamento.
+            O OpenGeoaltitude opera sob uma política de <strong>Retenção Zero</strong>. Suas coordenadas e arquivos CSV
+            são processados de forma efêmera. Nenhuma informação de projeto é armazenada em nossos bancos de dados após
+            o processamento.
           </p>
           <div className="flex items-center gap-2 text-[10px] font-bold text-ibge-blue uppercase tracking-wider mb-3">
             <Zap className="w-3 h-3" />

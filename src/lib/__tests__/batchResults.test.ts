@@ -47,11 +47,7 @@ describe('applyBatchResponse — contadores do lote', () => {
       { lat: -23.5505, lon: -46.6333, h: 100 },
       { lat: -22.9068, lon: -43.1729, h: 200, hEstimada: true },
     ];
-    const outcome = applyBatchResponse(
-      chunk,
-      [inGrid(-23.5505, -46.6333), inGrid(-22.9068, -43.1729)],
-      STAMP
-    );
+    const outcome = applyBatchResponse(chunk, [inGrid(-23.5505, -46.6333), inGrid(-22.9068, -43.1729)], STAMP);
 
     expect(outcome.results[0].h).toBe(100);
     expect(outcome.results[0].h_estimada).toBeUndefined();

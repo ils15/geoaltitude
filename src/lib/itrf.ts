@@ -29,7 +29,12 @@ const EPOCH_REF = 2010.0;
  * Retorna lat/lon em graus (elipsoide GRS80/WGS84 — diferem só no achatamento,
  * efeito < 1 cm aqui).
  */
-export function transformItrf2000To2014(lat: number, lon: number, epoch: number, inverse = false): { lat: number; lon: number } {
+export function transformItrf2000To2014(
+  lat: number,
+  lon: number,
+  epoch: number,
+  inverse = false
+): { lat: number; lon: number } {
   const dt = epoch - EPOCH_REF;
 
   const T: [number, number, number] = [
@@ -47,7 +52,18 @@ export function transformItrf2000To2014(lat: number, lon: number, epoch: number,
   const ecef = geodeticToEcef(lat, lon, GRS80);
   let { x, y, z } = ecef;
 
-  const apply = (sx: number, sy: number, sz: number, k: number, Rx: number, Ry: number, Rz: number, Tx: number, Ty: number, Tz: number) => {
+  const apply = (
+    sx: number,
+    sy: number,
+    sz: number,
+    k: number,
+    Rx: number,
+    Ry: number,
+    Rz: number,
+    Tx: number,
+    Ty: number,
+    Tz: number
+  ) => {
     // position vector: [x'] = [T] + k·[[1,−Rz,Ry],[Rz,1,−Rx],[−Ry,Rx,1]]·[x]
     const xr = sx * (1 * x - Rz * y + Ry * z);
     const yr = sy * (Rz * x + 1 * y - Rx * z);

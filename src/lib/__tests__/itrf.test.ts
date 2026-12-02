@@ -21,7 +21,7 @@ describe('ITRF2000 ↔ ITRF2014 com época (Helmert 14 parâmetros)', () => {
     const d2010 = transformItrf2000To2014(-23.5505, -46.6333, 2010);
     const d2024 = transformItrf2000To2014(-23.5505, -46.6333, 2024);
     // em 14 anos a latitude muda mais que em 2010 (t0: diferença quase nula)
-    expect(Math.abs(d2024.lat - (-23.5505))).toBeGreaterThan(Math.abs(d2010.lat - (-23.5505)));
+    expect(Math.abs(d2024.lat - -23.5505)).toBeGreaterThan(Math.abs(d2010.lat - -23.5505));
   });
 
   it('inversa volta ao original (exata)', () => {

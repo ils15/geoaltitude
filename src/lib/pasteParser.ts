@@ -30,7 +30,10 @@ export interface PasteResult {
 function splitFields(line: string): string[] {
   if (/\t/.test(line)) return line.split(/\t+/);
   if (line.includes(';')) return line.split(/;/);
-  const parts = line.split(',').map(p => p.trim()).filter(Boolean);
+  const parts = line
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
   if (parts.length <= 3) return parts;
   const merged: string[] = [];
   let i = 0;
@@ -65,13 +68,15 @@ function parseCoordinateField(text: string): number | null {
 export function parsePastedCoordinates(text: string): PasteResult {
   const lines = text
     .split(/\r?\n/)
-    .map(line => line.trim())
-    .filter(line => line.length > 0 && !/^[-,;\t\s]+$/.test(line)); // descarta separadores soltos
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0 && !/^[-,;\t\s]+$/.test(line)); // descarta separadores soltos
 
-  const rows: PastedRow[] = lines.map(raw => {
+  const rows: PastedRow[] = lines.map((raw) => {
     // Normaliza a vírgula decimal dentro de GMS (ex.: 28,9") antes de dividir
     const normalized = raw.replace(/([°º'′])(\d+),(\d+)/g, '$1$2.$3');
-    const fields = splitFields(normalized).map(f => f.trim()).filter(f => f.length > 0);
+    const fields = splitFields(normalized)
+      .map((f) => f.trim())
+      .filter((f) => f.length > 0);
     if (fields.length < 2) return { raw, lat: null, lon: null, h: null };
 
     const lat = parseCoordinateField(fields[0]);
@@ -80,14 +85,14 @@ export function parsePastedCoordinates(text: string): PasteResult {
     return { raw, lat, lon, h };
   });
 
-  const valid = rows.filter(r => r.lat !== null && r.lon !== null).length;
+  const valid = rows.filter((r) => r.lat !== null && r.lon !== null).length;
   return { rows, valid, invalid: rows.length - valid };
 }
 
 /** Converte as linhas válidas no formato interno do fluxo de lote. */
 export function pasteRowsToDataRows(rows: PastedRow[]): Record<string, string>[] {
   return rows
-    .filter(r => r.lat !== null && r.lon !== null)
+    .filter((r) => r.lat !== null && r.lon !== null)
     .map((r, i) => ({
       latitude: String(r.lat),
       longitude: String(r.lon),

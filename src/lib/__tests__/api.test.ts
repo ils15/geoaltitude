@@ -395,13 +395,15 @@ describe('getPontosBatch — URL limitada, subdivisão e contrato', () => {
   });
 
   it('item fora do contrato não derruba o lote: vira "sem cobertura" na mesma posição', async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
-      httpResponse(
-        200,
-        { 'Content-Type': 'application/json' },
-        JSON.stringify([1, HGEO2025_SAO_PAULO.response, { lat: 'a', long: 'b', fator_conversao: 'x' }])
-      )
-    );
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(
+        httpResponse(
+          200,
+          { 'Content-Type': 'application/json' },
+          JSON.stringify([1, HGEO2025_SAO_PAULO.response, { lat: 'a', long: 'b', fator_conversao: 'x' }])
+        )
+      );
 
     const batch = await getPontosBatch(
       [
@@ -443,4 +445,3 @@ describe('getPontoDec — guarda de contrato', () => {
     expect(result.modelo).toBe('hgeoHNOR2025_IMBITUBA');
   });
 });
-

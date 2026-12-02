@@ -28,9 +28,7 @@ function readStoredHistory(): HgeoResult[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed
-      .map(normalizeStoredHistoryItem)
-      .filter((item): item is HgeoResult => item !== null);
+    return parsed.map(normalizeStoredHistoryItem).filter((item): item is HgeoResult => item !== null);
   } catch {
     return [];
   }

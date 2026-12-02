@@ -17,9 +17,10 @@ describe('normalizeStoredHistoryItem — histórico salvo antes da migração', 
       modelo_versao: '2020',
       datum_vertical: 'DVB-I',
     });
-    expect(
-      normalizeStoredHistoryItem({ ...legado, modelo: 'hgeoHNOR2025_SANTANA' })
-    ).toMatchObject({ modelo_versao: '2025', datum_vertical: 'DVB-S' });
+    expect(normalizeStoredHistoryItem({ ...legado, modelo: 'hgeoHNOR2025_SANTANA' })).toMatchObject({
+      modelo_versao: '2025',
+      datum_vertical: 'DVB-S',
+    });
   });
 
   it('não inventa consultado_em nem descarta os demais campos', () => {

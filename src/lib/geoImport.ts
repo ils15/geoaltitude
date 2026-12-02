@@ -122,7 +122,7 @@ export async function parseXlsx(file: File): Promise<GeoImportResult> {
     const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '', raw: false });
     if (rows.length === 0) continue;
     return {
-      rows: rows.map(row => {
+      rows: rows.map((row) => {
         const typed: Record<string, string> = {};
         for (const [key, value] of Object.entries(row)) {
           typed[key] =
@@ -135,7 +135,10 @@ export async function parseXlsx(file: File): Promise<GeoImportResult> {
         return typed;
       }),
       source: `XLSX · aba "${sheetName}"`,
-      warnings: workbook.SheetNames.length > 1 ? [`Planilha tem ${workbook.SheetNames.length} abas — importada a primeira não vazia ("${sheetName}").`] : [],
+      warnings:
+        workbook.SheetNames.length > 1
+          ? [`Planilha tem ${workbook.SheetNames.length} abas — importada a primeira não vazia ("${sheetName}").`]
+          : [],
     };
   }
   return { rows: [], source: 'XLSX', warnings: ['Nenhuma aba com dados encontrada.'] };
