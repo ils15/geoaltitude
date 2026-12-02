@@ -1,0 +1,32 @@
+version: 2
+
+updates:
+  # npm: semanal, agrupado. Menor/patch de dev e de produção viram dois PRs;
+  # majors ficam de fora dos grupos e abrem PRs isolados (revisão individual).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      dev-minor-patch:
+        dependency-type: development
+        update-types: ['minor', 'patch']
+      prod-minor-patch:
+        dependency-type: production
+        update-types: ['minor', 'patch']
+    ignore:
+      # `xlsx` é instalado de um tarball do CDN da SheetJS, não do registry npm:
+      # o Dependabot não resolve versão nem abre PR para essa URL.
+      - dependency-name: xlsx
+      # `react-leaflet` 5 está sob Hippocratic-2.1 (não é licença OSI aprovada);
+      # não atualizar até a decisão jurídica registrada em docs/DEPENDENCIAS.md.
+      - dependency-name: react-leaflet
+
+  # GitHub Actions: mensal, um PR por ação atualizada (baixo volume, revisão simples).
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 3

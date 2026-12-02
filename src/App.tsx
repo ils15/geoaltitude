@@ -533,7 +533,15 @@ export default function App() {
         <div className="border-t border-slate-200/60 dark:border-slate-800/60">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-400 dark:text-slate-500">
             <p>© {new Date().getFullYear()} OpenGeoaltitude · Apache-2.0 · zero retenção de dados</p>
-            <p className="font-mono">H = h − N</p>
+            <p className="flex items-center gap-3 font-mono">
+              <span
+                title={`OpenGeoaltitude, versão ${__APP_VERSION__}`}
+                aria-label={`Versão do app ${__APP_VERSION__}`}
+              >
+                v{__APP_VERSION__}
+              </span>
+              <span>H = h − N</span>
+            </p>
           </div>
         </div>
       </footer>

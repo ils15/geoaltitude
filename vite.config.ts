@@ -1,11 +1,51 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'path';
+import type { Plugin } from 'vite';
 import { defineConfig } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+/**
+ * Versão do app (fonte única: package.json). Lida por `readFileSync` + `URL`
+ * relativo a este arquivo — não por `import … with { type: 'json' }`, que ainda
+ * é sintaxe experimental/atrelada ao formato do bundler no config ESM do Vite.
+ */
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+
+/**
+ * Emite `dist/version.json` (`{ version, commit?, builtAt }`) no fim do build.
+ *
+ * O `version` sai do package.json; `commit` só existe quando o build roda no
+ * GitHub Actions (`GITHUB_SHA`) — localmente o campo é omitido em vez de virar
+ * `undefined`/`"unknown"`. Não é asset do bundle, então não entra no precache do
+ * service worker nem no orçamento do check-bundle.
+ */
+function versionManifest(): Plugin {
+  let outDir = path.resolve(import.meta.dirname, 'dist');
+  return {
+    name: 'emit-version-json',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      const manifest: { version: string; commit?: string; builtAt: string } = {
+        version: pkg.version,
+        builtAt: new Date().toISOString(),
+      };
+      if (process.env.GITHUB_SHA) manifest.commit = process.env.GITHUB_SHA;
+      writeFileSync(path.join(outDir, 'version.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+    },
+  };
+}
+
 export default defineConfig(() => {
   return {
+    // Versão do build disponível em runtime (`__APP_VERSION__` no rodapé).
+    define: {
+      __APP_VERSION__: JSON.stringify(pkg.version),
+    },
     build: {
       rolldownOptions: {
         output: {
@@ -116,6 +156,8 @@ export default defineConfig(() => {
           ],
         },
       }),
+      // Por último: o `closeBundle` roda depois do build/PWA e o `dist/` já existe.
+      versionManifest(),
     ],
     resolve: {
       alias: [

@@ -18,21 +18,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # A verificação vive em verify.yml (workflow_call); aqui só é chamada.
   verify:
-    runs-on: ubuntu-latest
+    uses: ./.github/workflows/verify.yml
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - name: Verify (typecheck + lint + format + unit)
-        run: npm run verify
-      - name: E2E
-        run: npx playwright install --with-deps chromium && npx playwright test
 
   build:
     needs: verify

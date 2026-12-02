@@ -17,7 +17,9 @@
     "test:slice": "vitest run --reporter=dot",
     "e2e": "playwright test",
     "verify": "npm run typecheck && npm run lint && npm run format:check && npm test",
-    "check:bundle": "node scripts/check-bundle.mjs"
+    "check:bundle": "node scripts/check-bundle.mjs",
+    "check:version": "node scripts/check-version.mjs",
+    "release:check": "node scripts/release-check.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
