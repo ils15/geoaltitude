@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeftRight, Globe2, Info, Loader2, Mountain, MoveHorizontal, Ruler, Search } from 'lucide-react';
+import { ArrowLeftRight, CloudOff, Globe2, Info, Loader2, Mountain, MoveHorizontal, Ruler, Search } from 'lucide-react';
 import {
   DATUMS,
   DatumId,
@@ -29,6 +29,9 @@ import { forwardGeocode, ForwardGeocodeResult } from '../lib/geocoding';
 import { errorMessage } from '../lib/errors';
 import { transformItrf2000To2014 } from '../lib/itrf';
 import { CopyChip } from './CopyChip';
+import { GeoidOriginBadge } from './GeoidOriginBadge';
+import { GeoidSourceSelector } from './GeoidSourceSelector';
+import { useGeoidSource } from '../hooks/useGeoidSource';
 import { gridGroundFactor, gridToGround, groundToGrid } from '../lib/gridGround';
 import {
   ALTITUDE_NORMAL_LABEL,
@@ -64,6 +67,19 @@ function parseNum(text: string): number | null {
   if (!text.trim()) return null;
   const v = parseFloat(text.replace(',', '.'));
   return Number.isFinite(v) ? v : null;
+}
+
+/**
+ * Rótulo textual da fonte a partir de `origem` — o antigo getter `fonte` foi
+ * removido de `UndulationResult`. Mantém o texto exibido ("API IBGE" / "grade
+ * local (HG25)"), derivado do contrato novo.
+ */
+function geoidSourceLabel(origem: 'api' | 'grade-local' | undefined, modelo: string | undefined): string | undefined {
+  if (!origem) return undefined;
+  if (origem === 'api') return 'API IBGE';
+  if (modelo?.startsWith('EGM2008')) return 'dados locais (NGA, reamostrado)';
+  if (modelo?.startsWith('EGM96')) return 'dados locais (NGA)';
+  return 'grade local (HG25)';
 }
 
 function ResultRow({
@@ -588,6 +604,7 @@ function CoordinatesSection() {
 // ===== 2. Altimetria h / N / H =====
 
 function AltimetrySection() {
+  const { source: geoidSource, setSource: setGeoidSource } = useGeoidSource();
   const [hText, setHText] = useState(''); // elipsoidal
   const [hOrtoText, setHOrtoText] = useState(''); // altitude normal (H)
   const [NText, setNText] = useState(''); // ondulação geoidal
@@ -598,8 +615,10 @@ function AltimetrySection() {
     loading: boolean;
     error?: string;
     modelo?: string;
-    fonte?: string;
     incerteza?: number | null;
+    origem?: 'api' | 'grade-local';
+    fallback?: boolean;
+    zeta?: number;
   }>({ loading: false });
   const [modelId, setModelId] = useState<GeoidModelId>('HGEOHNOR');
   const [placeQuery, setPlaceQuery] = useState('');
@@ -619,6 +638,8 @@ function AltimetrySection() {
   const Hshown = H ?? Hcalc;
   const hShown = h ?? hCalc;
   const incertezaFmt = formatUncertainty(lookup.incerteza);
+  // O chip de origem só vale enquanto o N da calculadora é o valor consultado.
+  const NFromLookup = N !== null && lookup.zeta !== undefined && N === lookup.zeta;
 
   const formatMetersFt = (v: number | null) =>
     v === null ? '—' : `${v.toFixed(3)} m · ${convertLength(v, 'm', 'ft').toFixed(3)} ft`;
@@ -629,9 +650,16 @@ function AltimetrySection() {
     try {
       const lat = parseDmsString(lookupLat);
       const lon = parseDmsString(lookupLon);
-      const s = await fetchUndulation(modelId, lat, lon);
-      setNText(String(s.N));
-      setLookup({ loading: false, modelo: s.modelo, fonte: s.fonte, incerteza: s.incerteza });
+      const s = await fetchUndulation(modelId, lat, lon, { source: geoidSource });
+      setNText(String(s.zeta));
+      setLookup({
+        loading: false,
+        modelo: s.modelo,
+        incerteza: s.sigma,
+        origem: s.origem,
+        fallback: s.fallback,
+        zeta: s.zeta,
+      });
 
       // comparação com os demais modelos (falhas individuais são silenciosas)
       const outros = (['HGEOHNOR', 'EGM96', 'EGM2008'] as const).filter((m) => m !== modelId);
@@ -639,15 +667,15 @@ function AltimetrySection() {
       const resultados = await Promise.all(
         outros.map(async (m) => {
           try {
-            const r = await fetchUndulation(m, lat, lon);
-            return { modelo: labels[m], N: r.N, atual: false };
+            const r = await fetchUndulation(m, lat, lon, { source: geoidSource });
+            return { modelo: labels[m], N: r.zeta, atual: false };
           } catch {
             return null;
           }
         })
       );
       setComparacao([
-        { modelo: labels[modelId], N: s.N, atual: true },
+        { modelo: labels[modelId], N: s.zeta, atual: true },
         ...resultados.filter((r): r is { modelo: string; N: number; atual: boolean } => r !== null),
       ]);
     } catch (err) {
@@ -756,7 +784,10 @@ function AltimetrySection() {
           </div>
           <div className="p-3 bg-ibge-green/5 dark:bg-ibge-green/10 rounded-xl border border-ibge-green/20">
             <p className="text-[10px] uppercase tracking-widest font-bold text-ibge-green mb-1 flex items-center justify-between gap-2">
-              H (normal){Hcalc !== null && H === null ? ' · calculada' : ''}
+              <span className="flex items-center gap-1">
+                H (normal){Hcalc !== null && H === null ? ' · calculada' : ''}
+                <GeoidOriginBadge fonte={Hshown !== null && NFromLookup ? lookup.origem : undefined} />
+              </span>
               {Hshown !== null && <CopyChip text={Hshown.toFixed(3)} label="Copiar H" />}
             </p>
             <p className="font-mono font-bold text-ibge-green">{formatMetersFt(Hshown)}</p>
@@ -788,6 +819,8 @@ function AltimetrySection() {
           Modelo geoidal oficial (IBGE) ou global aberto (EGM96), busca de lugar (OpenStreetMap) e terreno (DEM
           Copernicus via Open-Meteo). Os resultados preenchem a calculadora acima.
         </p>
+
+        <GeoidSourceSelector value={geoidSource} onChange={setGeoidSource} className="mb-5" />
 
         <div className="space-y-5">
           <div>
@@ -875,14 +908,34 @@ function AltimetrySection() {
               </div>
             )}
             {lookup.modelo && (
-              <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                N preenchido na calculadora · <span className="font-mono font-semibold">{lookup.modelo}</span> · fonte:{' '}
-                {lookup.fonte}
-                {incertezaFmt !== null && <> · Incerteza: {incertezaFmt}</>} ·{' '}
-                {modelId === 'HGEOHNOR'
-                  ? `${altitudeNormalSubtitle(lookup.modelo)}.`
-                  : 'MSL do EGM96 (mesma referência de arquivos KML).'}
+              <p className="mt-2 flex flex-wrap items-center gap-x-1 text-xs text-slate-500 dark:text-slate-400">
+                <span>
+                  N preenchido na calculadora · <span className="font-mono font-semibold">{lookup.modelo}</span> ·
+                  fonte: {geoidSourceLabel(lookup.origem, lookup.modelo)}
+                </span>
+                <GeoidOriginBadge fonte={lookup.origem} />
+                <span>
+                  {incertezaFmt !== null && <> · Incerteza: {incertezaFmt}</>} ·{' '}
+                  {modelId === 'HGEOHNOR'
+                    ? `${altitudeNormalSubtitle(lookup.modelo)}.`
+                    : 'MSL do EGM96 (mesma referência de arquivos KML).'}
+                </span>
               </p>
+            )}
+            {/*
+              Fallback do modo Automático: a API falhou e a grade local respondeu.
+              O chip "Grade local" sozinho seria indistinguível de uma escolha
+              deliberada, então o aviso persiste junto do resultado (sem dismiss).
+            */}
+            {lookup.fallback && (
+              <div
+                role="status"
+                data-testid="geoid-fallback-notice"
+                className="mt-2 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 dark:border-amber-500/60 dark:bg-amber-500/10 dark:text-amber-100"
+              >
+                <CloudOff className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>A API do IBGE não respondeu — resultado calculado na grade local (paridade ≤ 2 cm).</span>
+              </div>
             )}
           </div>
 

@@ -12,6 +12,7 @@ import { decToDms, geographicToUTM, formatUTM, geodeticToEcef } from '../lib/geo
 import { downloadText } from '../lib/export';
 import { FitBoundsControl } from './FitBoundsControl';
 import { CopyChip } from './CopyChip';
+import { GeoidOriginBadge } from './GeoidOriginBadge';
 import { exportProjectFile, parseProjectFile, buildShareHash } from '../lib/project';
 import { FolderOpen, Save, Share2 } from 'lucide-react';
 import { Globe2 } from 'lucide-react';
@@ -48,6 +49,9 @@ const SkeletonRow = () => (
     </td>
     <td className="px-6 py-4">
       <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-12"></div>
+    </td>
+    <td className="px-6 py-4">
+      <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-16"></div>
     </td>
     <td className="px-6 py-4">
       <div className="h-4 bg-slate-200 dark:bg-slate-700 rounded w-16"></div>
@@ -366,7 +370,13 @@ export function ResultsView({
             <div className="bg-white dark:bg-slate-800 p-4 rounded-xl border border-ibge-green/30 dark:border-ibge-green/50 shadow-sm relative overflow-hidden">
               <div className="absolute top-0 right-0 w-16 h-16 bg-ibge-green/20 dark:bg-ibge-green/30 rounded-bl-full -mr-8 -mt-8 z-0"></div>
               <div className="relative z-10">
-                <p className="text-xs text-ibge-green dark:text-ibge-green font-medium mb-1">{ALTITUDE_NORMAL_LABEL}</p>
+                <p className="text-xs text-ibge-green dark:text-ibge-green font-medium mb-1 flex items-center gap-1.5 flex-wrap">
+                  {ALTITUDE_NORMAL_LABEL}
+                  <GeoidOriginBadge
+                    fonte={singleResultWithH.geoid_fonte}
+                    gradeVersao={singleResultWithH.grade_versao}
+                  />
+                </p>
                 <p className="text-2xl font-bold text-ibge-green dark:text-ibge-green">
                   {singleResultWithH.H?.toFixed(3)} <span className="text-sm font-normal text-ibge-green">m</span>
                 </p>
@@ -520,6 +530,7 @@ export function ResultsView({
                 <th className="px-6 py-3">Endereço</th>
                 <th className="px-6 py-3">Incerteza (m)</th>
                 <th className="px-6 py-3">Modelo</th>
+                <th className="px-6 py-3">Fonte</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -586,6 +597,18 @@ export function ResultsView({
                             )}
                           </td>
                           <td className="px-6 py-3 text-xs">{res.modelo}</td>
+                          <td className="px-6 py-3">
+                            {res.geoid_fonte ? (
+                              <GeoidOriginBadge fonte={res.geoid_fonte} gradeVersao={res.grade_versao} />
+                            ) : (
+                              <span
+                                className="text-xs text-slate-400 dark:text-slate-500"
+                                title="Origem não registrada"
+                              >
+                                —
+                              </span>
+                            )}
+                          </td>
                         </>
                       );
                     })()}

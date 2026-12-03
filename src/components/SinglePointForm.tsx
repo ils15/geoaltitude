@@ -132,8 +132,8 @@ export function SinglePointForm({ onResult }: { onResult: (result: HgeoResult) =
       if (compareEgm && result.h !== undefined) {
         try {
           const egm = await fetchUndulation('EGM96', latNum, lonNum);
-          result.N_egm96 = egm.N;
-          result.H_egm96 = orthometricHeight(result.h, egm.N);
+          result.N_egm96 = egm.zeta;
+          result.H_egm96 = orthometricHeight(result.h, egm.zeta);
         } catch {
           /* EGM96 indisponível — segue sem a comparação */
         }
