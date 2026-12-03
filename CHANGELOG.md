@@ -3,6 +3,39 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 versionamento [SemVer](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`).
 
+## [1.4.0] — 2026-12-03
+
+A grade offline deixa de ser um formato de um modelo só: o `GEO1` embarca o
+hgeoHNOR2025 com kernel explícito, catálogo de licença tri-valor e paridade
+provada nó a nó contra a grade de origem.
+
+### Adicionado
+
+- Formato **`GEO1`** multi-modelo: header de 48 B, modelo de 128 B, grade de 96 B, string table e payload alinhado a 8 B, com leitor próprio em [`src/lib/geo1Grid.ts`](src/lib/geo1Grid.ts) e kernels por modelo (`SPLINE_GLOBAL`, `BICUBIC_LOCAL`, `BILINEAR`).
+- Catálogo de geoides com estado de licença tri-valor (`verified` | `unverified` | `prohibited`) e `binaryId` por modelo, com gate `check:geoid` ([`scripts/geoid/check-catalog.mjs`](scripts/geoid/check-catalog.mjs)).
+- Writer reprodutível do `GEO1` ([`scripts/geoid/format.mjs`](scripts/geoid/format.mjs)) com manifesto versionado.
+- Gate de **paridade de cobertura** por raster ([`geo1CoverageParity.test.ts`](src/lib/__tests__/geo1CoverageParity.test.ts)): 627.264 pontos, 0 divergências.
+- Validação de integridade (`bytes`/`sha256`) do `.geo1` antes do parse.
+
+### Alterado
+
+- O Brasil passa a usar `public/geoid/br-hgeohnor2025-v1.geo1` (1.349.240 B); o `HG25` fica como **ponte** por uma release e continua aceito por sniff de magic.
+- Precache troca o `.bin` pelo `.geo1`: 19 entradas, 5,59 MiB, sem crescimento sobre o total anterior.
+- Rótulo da UI passa a "grade local (hgeoHNOR2025 · GEO1)".
+
+### Corrigido
+
+- Cobertura alargada no halo do polígono Santana: 833/627.264 pontos devolviam ζ onde o `HG25` devolvia `null`.
+- Leitor normalizava `lon0` em `orientation 0`, deslocando o último bit da spline.
+- Erro primário do `.geo1` era descartado quando os dois caminhos de leitura falhavam.
+- `lon0` fora de faixa não era rejeitado.
+- Guard do bundle só barrava `.bin` v1.
+
+### Nota
+
+- Equivalência bit a bit provada: 263.088 nós (ζ/σ/máscara), 56 metadados e 127 fixtures; a paridade contra a API segue em **0,5 mm**.
+- `HG25` será removido em release futura.
+
 ## [1.3.0] — 2026-12-03
 
 Modelo oficial do IBGE passa a funcionar **sem rede**, com paridade medida e origem explícita no resultado.
@@ -195,6 +228,7 @@ e resiliência de lote.
   tutorial; projeto salvável `.geoalt.json` e sessão compartilhável por URL.
 - CI (typecheck + 597 testes + ESLint + E2E Playwright) e deploy automático.
 
+[1.4.0]: https://github.com/ils15/geoaltitude/releases/tag/v1.4.0
 [1.3.0]: https://github.com/ils15/geoaltitude/releases/tag/v1.3.0
 [1.2.0]: https://github.com/ils15/geoaltitude/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ils15/geoaltitude/releases/tag/v1.1.0

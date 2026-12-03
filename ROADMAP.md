@@ -12,7 +12,7 @@ Plano de trabalho do produto, com as fases concluídas colapsadas e o backlog vi
 | 4    | Produto em campo                       | Concluída · 2026-10-30 — PWA offline, PDF programático, projeto/sessão            |
 | 5    | Geodésia profunda                      | Concluída · 2026-12-03 — F5.1–F5.4, grade HG25 offline com paridade 0,5 mm        |
 
-**Estado em 2026-12-03:** v1.2.0 com hgeoHNOR2025, proveniência por ponto e reprocessamento; a grade offline HG25 (F5.2) está pronta e entra na 1.3.0. A higiene de 2026 (Vite 8, gates de bundle/versão/docs) está registrada no CHANGELOG.
+**Estado em 2026-12-03:** v1.2.0 com hgeoHNOR2025, proveniência por ponto e reprocessamento; a grade offline HG25 (F5.2) está pronta e entra na 1.4.0. A higiene de 2026 (Vite 8, gates de bundle/versão/docs) está registrada no CHANGELOG.
 
 ## F5.2 — grade hgeoHNOR2025 offline (concluída em 2026-12-03)
 

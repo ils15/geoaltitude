@@ -51,7 +51,7 @@ Bit 0 é informativo nesta versão.
 
 | Offset | Bytes | Campo            | Tipo     | Regra                                                 |
 | -----: | ----: | ---------------- | -------- | ----------------------------------------------------- |
-|    `0` |    16 | `id`             | char[16] | ASCII imprimível, terminado em NUL, único             |
+|    `0` |    16 | `id`             | char[16] | ASCII imprimível, ≤15 bytes + NUL, único              |
 |   `16` |     2 | `titleIdx`       | `u16`    | índice na string table                                |
 |   `18` |     2 | `providerIdx`    | `u16`    | índice na string table                                |
 |   `20` |     2 | `licenseTextIdx` | `u16`    | índice na string table, ou `0xFFFF` (ausente)         |
@@ -74,11 +74,34 @@ Bit 0 é informativo nesta versão.
 As faixas `gridFirst..gridFirst+gridCount` de todos os modelos devem ser disjuntas e cobrir todas
 as grades; uma grade órfã ou compartilhada é erro de contrato.
 
+### Identificadores curtos
+
+`id` é `char[16]`: **no máximo 15 bytes ASCII imprimíveis (0x20–0x7E) mais o NUL**. O writer
+rejeita com mensagem explícita qualquer id vazio, não ASCII ou com 16 bytes ou mais — não há
+truncamento silencioso. O mesmo vale para `gridId`, que é `char[8]` (≤ 7 bytes + NUL).
+
+O id é a chave estável do arquivo, não o nome de exibição. Nomes oficiais mais longos ficam no
+`title`, na string table (por exemplo `modelo-id=ibge-hgeohnor2025`) e no manifesto. Convenção
+adotada:
+
+| Modelo oficial      | `id` (≤ 15 ASCII) |
+| ------------------- | ----------------- |
+| hgeoHNOR2025 (IBGE) | `hgeohnor2025`    |
+| GEOID18 (NGS)       | `geoid18`         |
+| AUSGeoid2020 (GA)   | `ausgeoid2020`    |
+| CGG2013a (NRCan)    | `cgg2013a`        |
+| NZGeoid2016 (LINZ)  | `nzgeoid2016`     |
+
+`ibge-hgeohnor2025` tem 17 bytes e **não** cabe no descritor; por isso o binário GEO1 do Brasil usa
+`hgeohnor2025` e preserva o nome completo na string table. O catálogo
+([`src/lib/geoidCatalog.ts`](../src/lib/geoidCatalog.ts)) mantém o mapeamento `id` → `binaryId` e o
+teste garante que todo `binaryId` é único e cabe na regra.
+
 ## 4. Tabela de grades (descritor de 96 B)
 
 | Offset | Bytes | Campo         | Tipo    | Regra                                                     |
 | -----: | ----: | ------------- | ------- | --------------------------------------------------------- |
-|    `0` |     8 | `gridId`      | char[8] | ASCII imprimível, terminado em NUL, único                 |
+|    `0` |     8 | `gridId`      | char[8] | ASCII imprimível, ≤7 bytes + NUL, único                   |
 |    `8` |     2 | `modelIndex`  | `u16`   | índice na tabela de modelos                               |
 |   `10` |     1 | `quantity`    | `u8`    | ver tabela de grandeza                                    |
 |   `11` |     1 | `dtype`       | `u8`    | `0` = `float32`; `1` = `int16` (cm)                       |
@@ -163,6 +186,10 @@ também na ordem do payload; a amostra devolve o máximo dos quatro cantos váli
 - `parseGeo1Grid(buffer: ArrayBuffer): Geo1GridModel` — valida e devolve o modelo. Magic `HG25` é
   convertido para `ibge-hgeohnor2025` (amostragem delegada ao leitor HG25, igualdade bit a bit).
 - `model.models` / `model.grids` — descritores imutáveis e já validados.
+- `model.strings` — string table UTF-8 na ordem do arquivo.
+- `model.polygons` / `model.polygon(modelId)` — polígonos `poligono-<nome>=lon,lat;…` e o primeiro
+  associado ao modelo. Cada `Geo1GridDescriptor.polygon` recebe o polígono cujo nome tem o `id` da
+  grade como prefixo (`SANT` → `poligono-santana`).
 - `model.sample(modelId, lat, lon): Geo1Sample | null` — `value`, `sigma?`, `quantity`,
   `heightType`, `modelId`, `gridId`, `modelo`. `null` significa **fora de cobertura**.
 - `model.coverage(modelId, lat, lon): boolean` — `true` se `sample` devolveria valor.
@@ -170,8 +197,10 @@ também na ordem do payload; a amostra devolve o máximo dos quatro cantos váli
   `modelDate`.
 
 Para modelos com mais de uma grade, a amostragem usa a **primeira grade, na ordem do arquivo**,
-cujo retângulo contém o ponto e cujo nó mais próximo é válido. O writer deve ordenar as grades da
-realização mais específica para a mais ampla.
+cujo retângulo contém o ponto, cujo polígono (quando declarado) contém o ponto e cujo nó mais
+próximo é válido. O polígono decide **cobertura**, nunca interpolação. Modelos sem polígono seguem
+pelo retângulo + máscara. O writer deve ordenar as grades da realização mais específica para a mais
+ampla.
 
 O kernel é escolhido por modelo (`model.kernel`). `SPLINE_GLOBAL` reutiliza o núcleo extraído do
 HG25 em [`geoidSpline.ts`](../src/lib/geoidSpline.ts) — a mesma aritmética, sem duplicação.
@@ -188,6 +217,27 @@ Um buffer cujo primeiro campo é `HG25` é lido por `parseHgeohnorGrid` e expost
 `ibge-hgeohnor2025` (`heightType = NORMAL`, `quantity = ZETA`, `kernel = SPLINE_GLOBAL`). O teste
 de compatibilidade exige igualdade bit a bit em 20 pontos (nós e interpolação) e o mesmo campo
 `modelo` (`hgeoHNOR2025_IMBITUBA` / `hgeoHNOR2025_SANTANA`).
+
+### Adapter BR (`scripts/build-geoid-grid.mjs --build br`)
+
+O primeiro artefato GEO1 real é gerado a partir do HG25 publicado
+(`public/geoid/hgeohnor2025-v1.bin`). Sem `--write` o build fica **em memória**; com
+`--write` ele publica `public/geoid/br-hgeohnor2025-v1.geo1`, o manifesto
+`public/geoid/br-hgeohnor2025-v1.json` e regenera `src/lib/hgeohnor2025GridInfo.ts`.
+Ele usa `id = hgeohnor2025` (o nome oficial
+`ibge-hgeohnor2025` não cabe em `char[16]`; fica em `modelo-id=…` na string table), `quantity = ZETA`,
+`heightType = NORMAL`, `kernel = SPLINE_GLOBAL`, `orientation = 0`, `float32` + σ `uint8` + máscara,
+e a ordem de grades **SANT, IMBI** (realização específica primeiro). O polígono Santana é preservado
+em `poligono-santana=…` na string table e **é usado** por `targetFor` antes de aceitar a grade SANT.
+Sem ele a cobertura se alargaria para o halo do retângulo (bug A1: 833 de 627.264 pontos devolviam ζ
+de SANT onde o HG25 devolve `null`). O gate raster de
+[`geo1CoverageParity.test.ts`](../src/lib/__tests__/geo1CoverageParity.test.ts) varre a área em passo
+de 0,01° e exige **0 divergências** de cobertura entre GEO1 e HG25.
+
+`--check-equivalence br` compara o HG25 de origem com o GEO1 gerado: os 263.088 nós (ζ `Object.is`,
+σ e máscara byte a byte), os metadados do modelo/grade e os 127 fixtures de paridade via `sample()`
+(incluindo os 31 `fora_grid` → `null`). Ele falha com exit 1 se qualquer contador for diferente de
+zero.
 
 ## 9. Erros de contrato
 
@@ -213,6 +263,8 @@ de compatibilidade exige igualdade bit a bit em 20 pontos (nós e interpolação
 
 ## 10. Manifesto
 
-O `sha256` do `.bin` fica no manifesto JSON ao lado do arquivo — mesma convenção do HG25 —, junto
-de `sourceSha256`/`outputSha256`, `version`, `modelDate`, `license.id` e `license.url`. O manifesto
-é a fonte de integridade; o cabeçalho GEO1 não guarda hash.
+O `sha256` do binário fica no manifesto JSON ao lado do arquivo — mesma convenção do HG25. O
+manifesto publicado pelo adapter BR (`br-hgeohnor2025-v1.json`) traz `format`/`formatVersion`,
+`arquivo`, `bytes`, `sha256`, `binaryId`, `modelo` (id completo, provedor, licença, datum, tipo de
+altura, datas), `dims` (modelos, grades e nós), `datas` e `fontes` (origem HG25 com bytes/sha256).
+O manifesto é a fonte de integridade; o cabeçalho GEO1 não guarda hash.

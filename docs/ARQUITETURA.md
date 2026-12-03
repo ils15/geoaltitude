@@ -131,23 +131,23 @@ Consequência de projeto: `fora_grid` não é "legado reprocessável". Reprocess
 
 Consultar o IBGE mantém uma única fonte de verdade: o modelo oficial, atualizado pelo próprio IBGE, sem risco de o app divergir por uma cópia desatualizada. Também evita distribuir uma grade binária de vários megabytes no install.
 
-A alternativa offline saiu do papel na v1.3.0: a grade HG25 é uma cópia datada das malhas oficiais, validada contra a API no gate de paridade (seção 3.5 e [ADR 0003](adr/0003-hgeohnor2025-offline.md)). A API continua sendo o padrão e a fonte oficial; a cópia local existe para operar sem rede e nunca substitui um `fora_grid` por valor inventado.
+A alternativa offline saiu do papel na v1.3.0: a grade publicada é uma cópia datada das malhas oficiais, validada contra a API no gate de paridade (seção 3.5 e [ADR 0003](adr/0003-hgeohnor2025-offline.md)). A API continua sendo o padrão e a fonte oficial; a cópia local existe para operar sem rede e nunca substitui um `fora_grid` por valor inventado.
 
 ### 3.5 Modelo geoidal offline
 
-A grade geoidal (`geoid/`) é materializada pelo binário **HG25** (`hgeohnor2025-v1.bin`, 1.349.568 B), que reúne as malhas IMBI5 (5′) e SANT2 (2′) com ζ float32, σ uint8, bitmap de cobertura e o polígono Santana embutido. É uma cópia datada do modelo `HGEOHNOR`, não um modelo novo: `H = h − ζ` e a altitude normal REALT-2018 continuam iguais.
+O Brasil agora é publicado em **GEO1** (`geoid/br-hgeohnor2025-v1.geo1`, 1.349.240 B), com as malhas IMBI5 (5′) e SANT2 (2′), ζ float32, σ uint8 e bitmap de cobertura. O `HG25` legado (`hgeohnor2025-v1.bin`, 1.349.568 B) continua legível por **uma release** como ponte para cache antigo; será removido na próxima release. É uma cópia datada do modelo `HGEOHNOR`, não um modelo novo: `H = h − ζ` e a altitude normal REALT-2018 continuam iguais.
 
 A fonte é escolhida em `GeoidSource` (`src/lib/geoidModels.ts`) e persistida em `geoalt.geoidSource`:
 
 - `auto` (padrão) — consulta a API e só usa a grade em falha de transporte/timeout, 429 ou 5xx. Erros de negócio (400/404) e `fora_grid` propagam, porque cobertura é resposta, não falha de rede.
 - `api` — sempre API; qualquer falha vira erro.
-- `local` — sempre grade HG25, sem rede; fora da máscara vira `fora_grid`.
+- `local` — sempre a grade GEO1 publicada, sem rede; fora da máscara vira `fora_grid`.
 
-No lote, `auto` segue a mesma política **por bloco**: a API primeiro e, em falha de transporte/timeout/429/5xx, a grade HG25 (`localBatch.ts`) no lugar do bloco; o resumo final destaca quantos pontos vieram do fallback. `api` mantém a falha visível e `local` processa sem rede. Os contadores de `fora_grid` e falha continuam distintos.
+No lote, `auto` segue a mesma política **por bloco**: a API primeiro e, em falha de transporte/timeout/429/5xx, a grade GEO1 (`localBatch.ts`) no lugar do bloco; o resumo final destaca quantos pontos vieram do fallback. `api` mantém a falha visível e `local` processa sem rede. Os contadores de `fora_grid` e falha continuam distintos.
 
 Cada resultado carrega `geoid_fonte` (`api` ou `grade-local`) e `grade_versao` (`2025-v1`), exibidos no chip **API** ou **Grade local**. O chip informa a origem do ζ, não a qualidade do resultado. Em `auto`, quando a API falha e o resultado sai da grade, `UndulationResult.fallback` é `true` e a UI mostra um aviso persistente (`role="status"`) — escolher **Grade local** explicitamente mantém `fallback` falso e nenhum aviso. No lote, esse fallback é gravado por ponto como `geoid_fallback: true` (CSV e projeto) para não se perder na exportação.
 
-Regra de borda: a máscara é asserção de cobertura. Fora dela o app devolve `fora_grid` e não interpola; a borda pode diferir da API em ~½ célula porque a máscara veio de sondagem, não do polígono publicado. Detalhes e números do gate estão no [ADR 0003](adr/0003-hgeohnor2025-offline.md).
+Regra de borda: a máscara é asserção de cobertura. Fora dela o app devolve `fora_grid` e não interpola; a borda pode diferir da API em ~½ célula porque a máscara veio de sondagem, não do polígono publicado. No GEO1 o polígono Santana vem da string table (`poligono-santana=…`) e é aplicado antes de aceitar a grade SANT: o halo do retângulo devolve `null`, como no HG25. Detalhes e números do gate estão no [ADR 0003](adr/0003-hgeohnor2025-offline.md).
 
 ### 3.6 Mudança de modelo 2020 → 2025
 
@@ -201,7 +201,7 @@ Cada resultado carrega `modelo`, `modelo_versao`, `datum_vertical`, `consultado_
 
 O service worker é gerado por `vite-plugin-pwa` com `registerType: 'autoUpdate'` e `cleanupOutdatedCaches: true`.
 
-**Precache (install):** `**/*.{js,css,html,svg,woff2}` mais os assets incluídos explicitamente (favicon, ícones, `privacidade.html`, CSV de exemplo) e a grade HG25 `geoid/hgeohnor2025-v1.bin` (~1,29 MiB). É o que garante abrir o app sem rede depois da primeira visita; com a grade, o precache total fica em ~5,56 MiB.
+**Precache (install):** `**/*.{js,css,html,svg,woff2}` mais os assets incluídos explicitamente (favicon, ícones, `privacidade.html`, CSV de exemplo) e a grade GEO1 `geoid/br-hgeohnor2025-v1.geo1` (~1,29 MiB). O `.bin` HG25 antigo **não** entra no precache (é alcançado só pela rota CacheFirst como ponte). É o que garante abrir o app sem rede depois da primeira visita; com a grade, o precache total fica em ~5,56 MiB.
 
 **Fora do precache:** `xlsx-*.js` e `jspdf-*.js` ficam em `globIgnores`. Juntos somam cerca de 1,24 MB e não fazem parte do uso central (conversão e mapa offline); tirá-los do install economiza esse download para todo visitante. Até o primeiro uso, exportar offline falha; depois, os chunks entram no cache `export-chunks` (CacheFirst, 1 ano, 8 entradas).
 
@@ -212,7 +212,8 @@ O service worker é gerado por `vite-plugin-pwa` com `registerType: 'autoUpdate'
 | `xlsx` / `jspdf` / `report` chunks | CacheFirst | Exportação pós-primeiro-uso continua offline                   |
 | `egm96-universal*.js`              | CacheFirst | Fallback: o chunk já entra no precache, a rota cobre o limite  |
 | `geoid/egm2008-10.bin`             | CacheFirst | Grade de ~4,7 MB baixada sob demanda e mantida por 1 ano       |
-| `geoid/hgeohnor2025-v*.bin`        | CacheFirst | Rede de segurança da grade HG25 já precacheada; versão no nome |
+| `geoid/br-hgeohnor2025-v*.geo1`    | CacheFirst | Rede de segurança da grade GEO1 já precacheada; versão no nome |
+| `geoid/hgeohnor2025-v*.bin`        | CacheFirst | Ponte HG25 por uma release (não precacheada)                   |
 | `api.open-meteo.com/v1/elevation`  | CacheFirst | Evita repetir DEM em recálculos; 30 dias, 60 entradas          |
 
 **`maximumFileSizeToCacheInBytes: 4 MiB`:** o chunk do EGM96 (grade global da NGA) tem cerca de 2,7 MB e passaria do limite padrão de 2 MiB do Workbox. Quatro megabytes dão folga sem esconder um chunk inesperadamente grande.
@@ -235,26 +236,28 @@ Além do tamanho, o script protege invariantes que quebram o app aberto sem rede
 - todo import estático do entry precisa estar no precache de `dist/sw.js`;
 - `sw.js` precisa precachear entry, `egm96`, `preload-helper`, `report` e `index.html`;
 - `sw.js` **não** pode precachear `jspdf`/`xlsx` (seria efeito colateral de mexer no `globIgnores`);
-- `geoid/hgeohnor2025-v1.bin` precisa existir em `dist/`, bater `bytes`/`sha256` com o manifesto, ficar abaixo de 2 MiB e estar no precache de `sw.js`, com a rota `hgeohnor2025-grid` registrada.
+- `geoid/br-hgeohnor2025-v1.geo1` precisa existir em `dist/`, bater `bytes`/`sha256`/`binaryId` com o manifesto, ficar abaixo de 2 MiB e estar no precache de `sw.js`, com a rota `hgeohnor2025-grid` registrada;
+- o `.bin` HG25 antigo (`hgeohnor2025-v1.bin`) **não** pode voltar ao precache.
 
 O grupo `preload-helper` em `vite.config.ts` existe por causa dessa última classe de falha: o helper de preload é dependência do caminho dinâmico do PDF. Sem um grupo declarado antes de `jspdf`, o `includeDependenciesRecursively` o arrastava para dentro do chunk de PDF; o entry passava a importá-lo estaticamente, `index.html` ganhava `modulepreload` do jspdf e, como o jspdf está em `globIgnores`, o app não abria offline. O grupo mantém o helper num chunk pequeno e precacheado.
 
 ### 7.1 Artefatos de build
 
-| Artefato                    | Papel                                                                       |
-| --------------------------- | --------------------------------------------------------------------------- |
-| `index.html`                | Shell da SPA; precacheado, com `modulepreload` apenas do entry              |
-| `assets/index-*.js`         | Entry; limite de 2,5 MB                                                     |
-| `assets/preload-helper-*`   | Helper de preload; precisa ficar fora do chunk de PDF                       |
-| `assets/egm96-universal*`   | Grade global EGM96; precacheada, limite de 3,2 MB                           |
-| `assets/xlsx-*`, `jspdf-*`  | Exportação sob demanda; fora do precache                                    |
-| `assets/report-*`           | Relatório PDF; precacheado (é pequeno e o export depende dele)              |
-| `sw.js`, `registerSW.js`    | Service worker gerado pelo Workbox e registro                               |
-| `manifest.webmanifest`      | Manifesto PWA                                                               |
-| `version.json`              | `{ version, commit?, builtAt }` emitido após o build; não entra no precache |
-| `novidades.html`            | Página pública gerada do `CHANGELOG.md`; servida, fora do precache          |
-| `geoid/egm2008-10.bin`      | Grade EGM2008 copiada de `public/`; baixada sob demanda                     |
-| `geoid/hgeohnor2025-v1.bin` | Grade HG25 (hgeoHNOR2025); precacheada, com sha256 do manifesto             |
+| Artefato                        | Papel                                                                       |
+| ------------------------------- | --------------------------------------------------------------------------- |
+| `index.html`                    | Shell da SPA; precacheado, com `modulepreload` apenas do entry              |
+| `assets/index-*.js`             | Entry; limite de 2,5 MB                                                     |
+| `assets/preload-helper-*`       | Helper de preload; precisa ficar fora do chunk de PDF                       |
+| `assets/egm96-universal*`       | Grade global EGM96; precacheada, limite de 3,2 MB                           |
+| `assets/xlsx-*`, `jspdf-*`      | Exportação sob demanda; fora do precache                                    |
+| `assets/report-*`               | Relatório PDF; precacheado (é pequeno e o export depende dele)              |
+| `sw.js`, `registerSW.js`        | Service worker gerado pelo Workbox e registro                               |
+| `manifest.webmanifest`          | Manifesto PWA                                                               |
+| `version.json`                  | `{ version, commit?, builtAt }` emitido após o build; não entra no precache |
+| `novidades.html`                | Página pública gerada do `CHANGELOG.md`; servida, fora do precache          |
+| `geoid/egm2008-10.bin`          | Grade EGM2008 copiada de `public/`; baixada sob demanda                     |
+| `geoid/br-hgeohnor2025-v1.geo1` | Grade GEO1 (hgeoHNOR2025); precacheada, com sha256 do manifesto             |
+| `geoid/hgeohnor2025-v1.bin`     | Ponte HG25 por uma release; fora do precache, sha256 no manifesto           |
 
 `version.json` é escrito pelo plugin `versionManifest` no `closeBundle`, depois do build e do PWA. Por não ser asset do bundle, não entra no precache nem no orçamento — é intencional: sua leitura precisa refletir o deploy, não um cache antigo.
 

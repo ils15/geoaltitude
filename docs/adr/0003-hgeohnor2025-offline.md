@@ -34,3 +34,4 @@ Amostrados 127/127 (96 com valor, 31 `fora_grid`); `max |Δ| = 0,5 mm`, `P95 = 0
 - Atualizar o modelo exige nova sondagem da máscara e `--check` verde antes de publicar; o binário não é editável à mão.
 - A borda de cobertura pode diferir da API em ~½ célula; o app avisa `fora_grid` em vez de estimar.
 - A API segue como fonte oficial e padrão; a grade local é cópia datada, com versão e proveniência no resultado.
+- **Atualização S5:** o Brasil passou a ser publicado em `GEO1` (`public/geoid/br-hgeohnor2025-v1.geo1`, 1.349.240 B); o `HG25` (`hgeohnor2025-v1.bin`) continua legível por uma release como ponte e será removido na próxima release.
