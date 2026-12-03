@@ -11,7 +11,9 @@
  * - `preferredId` só vale com `coverage === 'in'` e o modelo baixado;
  * - `rejected` e `watchlist` nunca são escolhidos;
  * - `coverage === 'unknown'` nunca vira `in-coverage`;
- * - modelo de outro país não é aplicado sem estar baixado **e** cobrir o ponto.
+ * - modelo de outro país não é aplicado sem estar baixado **e** cobrir o ponto;
+ * - `global-fallback` exige o global baixado: um global que cobre mas não está
+ *   baixado vira `suggest-download`, simétrico ao modelo regional.
  */
 import type { GeoidStatus } from './geoidCatalog';
 
@@ -122,6 +124,26 @@ function finish(selection: Selection, hint: Selection['hint']): Selection {
 }
 
 /**
+ * Regra (S9): `global-fallback` só devolve `modelId` quando o global está
+ * baixado — o mesmo critério já aplicado ao modelo regional. Um global que
+ * cobre o ponto mas ainda não foi baixado não pode ser aplicado, então a
+ * resposta é `suggest-download` (nunca fallback silencioso sem o binário).
+ */
+function globalFallbackOrDownload(entry: EvaluatedModel, hint: Selection['hint']): Selection {
+  if (entry.model.downloaded) {
+    return finish({ reason: 'global-fallback', modelId: entry.model.id }, hint);
+  }
+  return finish(
+    {
+      reason: 'suggest-download',
+      modelId: entry.model.id,
+      alternatives: downloadAlternatives([entry], entry.model),
+    },
+    hint
+  );
+}
+
+/**
  * Decide o modelo para a coordenada. Não lança por ausência de cobertura:
  * ausência é resposta (`out-of-coverage`), não erro de rede.
  */
@@ -145,7 +167,7 @@ export function resolveGeoidModel(input: ResolveGeoidModelInput): Selection {
     if (preferred.coverage === 'in') {
       if (!preferred.model.downloaded) {
         if (isGlobal(preferred.model)) {
-          return finish({ reason: 'global-fallback', modelId: preferred.model.id }, hint);
+          return globalFallbackOrDownload(preferred, hint);
         }
         return finish(
           {
@@ -183,7 +205,7 @@ export function resolveGeoidModel(input: ResolveGeoidModelInput): Selection {
 
       const global = evaluated.find((entry) => entry.coverage === 'in' && isGlobal(entry.model));
       if (global) {
-        return finish({ reason: 'global-fallback', modelId: global.model.id }, hint);
+        return globalFallbackOrDownload(global, hint);
       }
 
       const unknown = evaluated.filter((entry) => entry.coverage === 'unknown');
@@ -251,7 +273,7 @@ export function resolveGeoidModel(input: ResolveGeoidModelInput): Selection {
 
   const global = covering.find((entry) => isGlobal(entry.model));
   if (global) {
-    return finish({ reason: 'global-fallback', modelId: global.model.id }, hint);
+    return globalFallbackOrDownload(global, hint);
   }
 
   const unknown = evaluated.filter((entry) => entry.coverage === 'unknown');

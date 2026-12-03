@@ -227,6 +227,49 @@ describe('geoidSelection — cobertura fora do modelo e global', () => {
   });
 });
 
+/**
+ * Simetria S9: o `modelId` só existe quando o modelo pode ser aplicado. Um
+ * global que cobre mas não foi baixado não é `global-fallback`, é
+ * `suggest-download` — o mesmo tratamento já dado ao regional.
+ */
+describe('geoidSelection — global só vira fallback quando baixado', () => {
+  it('oceano coberto pelo EGM2008 sem download → suggest-download, não global-fallback', () => {
+    const selection = resolveGeoidModel({
+      ...SOUTH_ATLANTIC,
+      availability: [BR, EGM2008_NOT_DOWNLOADED],
+      coverage: coverageFrom({ egm2008: () => true }),
+    });
+    expect(selection.reason).toBe('suggest-download');
+    expect(selection.modelId).toBe('egm2008');
+    expect(selection.alternatives?.[0]).toMatchObject({
+      modelId: 'egm2008',
+      bytes: 4_672_096,
+      licenseId: 'NGA-EGM2008',
+    });
+  });
+
+  it('oceano coberto pelo EGM2008 baixado → global-fallback com modelId', () => {
+    const selection = resolveGeoidModel({
+      ...SOUTH_ATLANTIC,
+      availability: [BR, EGM2008],
+      coverage: coverageFrom({ egm2008: () => true }),
+    });
+    expect(selection.reason).toBe('global-fallback');
+    expect(selection.modelId).toBe('egm2008');
+  });
+
+  it('preferido global sem download → suggest-download, nunca global-fallback', () => {
+    const selection = resolveGeoidModel({
+      ...SOUTH_ATLANTIC,
+      availability: [BR, EGM2008_NOT_DOWNLOADED],
+      coverage: coverageFrom({ egm2008: () => true }),
+      preferredId: 'egm2008',
+    });
+    expect(selection.reason).toBe('suggest-download');
+    expect(selection.modelId).toBe('egm2008');
+  });
+});
+
 describe('geoidSelection — preferredId só vale com coverage in', () => {
   it('preferido fora da cobertura com outro regional cobrindo → suggest-other-model, sem modelId', () => {
     const selection = resolveGeoidModel({
