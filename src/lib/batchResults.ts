@@ -78,6 +78,10 @@ export function applyBatchResponse(
     res.modelo_versao = res.modelo_versao ?? meta.versao ?? undefined;
     res.datum_vertical = res.datum_vertical ?? meta.datumVertical ?? undefined;
     res.consultado_em = res.consultado_em ?? consultadoEm;
+    // Proveniência do lote: local (grade HG25) já chega marcada e é preservada;
+    // qualquer item sem marca neste ponto veio do caminho da API.
+    res.geoid_fonte = res.geoid_fonte ?? 'api';
+    res.grade_versao = res.grade_versao ?? meta.versao ?? undefined;
     results.push(res);
   }
 

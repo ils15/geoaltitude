@@ -85,6 +85,11 @@ function mergeFresh(previous: HgeoResult, fresh: HgeoResult, consultadoEm: strin
     modelo_versao: meta.versao ?? undefined,
     datum_vertical: meta.datumVertical ?? undefined,
     consultado_em: consultadoEm,
+    // Reconsulta sempre pela API: a proveniência anterior (inclusive grade
+    // local/fallback) é substituída pela versão vigente do modelo oficial.
+    geoid_fonte: 'api',
+    grade_versao: fresh.grade_versao ?? meta.versao ?? undefined,
+    geoid_fallback: undefined,
   };
   if (previous.h !== undefined) next.H = orthometricHeight(previous.h, N);
   return next;

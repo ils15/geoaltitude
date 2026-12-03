@@ -115,6 +115,41 @@ describe('reprocessResults — reconsulta preservando dados locais', () => {
     expect(outcome.results[0].datum_vertical).toBe('DVB-S');
   });
 
+  it('resultado local 2025 não é legado e não é reconsultado', async () => {
+    const fetchMock = stubFetch({});
+    const local: HgeoResult = {
+      ...legado2020,
+      modelo: 'hgeoHNOR2025_SANTANA',
+      geoid_fonte: 'grade-local',
+      grade_versao: '2025-v1',
+    };
+
+    const outcome = await reprocessResults([local]);
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(outcome.atualizados).toBe(0);
+    expect(outcome.results[0]).toBe(local);
+    expect(outcome.results[0].geoid_fonte).toBe('grade-local');
+    expect(outcome.results[0].grade_versao).toBe('2025-v1');
+  });
+
+  it('reprocessar pela API troca a proveniência local pela versão vigente', async () => {
+    stubFetch({
+      lat: '0.0349',
+      long: '-51.0694',
+      fator_conversao: '-3.078',
+      incerteza: '0.05',
+      modelo: 'hgeoHNOR2025_SANTANA',
+    });
+    const antigo: HgeoResult = { ...legado2020, geoid_fonte: 'grade-local', grade_versao: '2025-v1' };
+
+    const outcome = await reprocessResults([antigo]);
+
+    expect(outcome.atualizados).toBe(1);
+    expect(outcome.results[0].geoid_fonte).toBe('api');
+    expect(outcome.results[0].grade_versao).toBe('2025');
+  });
+
   it('fora_grid mantém o resultado anterior intacto e conta a cobertura', async () => {
     stubFetch({
       lat: '0.0349',

@@ -17,22 +17,32 @@ export function downloadText(content: string, filename: string, type: string) {
 /**
  * CSV de resultados (função pura, sem I/O).
  *
- * As colunas de proveniência (`modelo`, `datum_vertical`) são **append-only**:
- * `lat,lon,h,N,H` / `lat,lon,fator_conversao` permanecem na ordem histórica
- * para não quebrar consumidores posicionais. O datum vertical é derivado
- * exclusivamente de `modelo` (vazio quando o modelo não o define).
+ * As colunas de proveniência (`modelo`, `datum_vertical`, `geoid_fonte`,
+ * `grade_versao`, `geoid_fallback`) são **append-only**: `lat,lon,h,N,H` /
+ * `lat,lon,fator_conversao` permanecem na ordem histórica para não quebrar
+ * consumidores posicionais. O datum vertical é derivado exclusivamente de
+ * `modelo` (vazio quando o modelo não o define); proveniência ausente também
+ * vira célula vazia. `geoid_fallback` grava `true` somente quando a grade local
+ * substituiu a API no modo Automático.
  */
 export function buildCsv(points: HgeoResult[]): string {
   const hasH = points.some((p) => p.h !== undefined);
-  const header = hasH ? 'lat,lon,h,N,H,modelo,datum_vertical' : 'lat,lon,fator_conversao,modelo,datum_vertical';
+  const header = hasH
+    ? 'lat,lon,h,N,H,modelo,datum_vertical,geoid_fonte,grade_versao,geoid_fallback'
+    : 'lat,lon,fator_conversao,modelo,datum_vertical,geoid_fonte,grade_versao,geoid_fallback';
   const csv = [header];
   points.forEach((p) => {
     const modelo = p.modelo ?? '';
     const datum = parseHgeoModel(modelo).datumVertical ?? '';
+    const fonte = p.geoid_fonte ?? '';
+    const grade = p.grade_versao ?? '';
+    const fallback = p.geoid_fallback === true ? 'true' : '';
     if (hasH) {
-      csv.push(`${p.lat},${p.long},${p.h ?? ''},${p.fator_conversao},${p.H ?? ''},${modelo},${datum}`);
+      csv.push(
+        `${p.lat},${p.long},${p.h ?? ''},${p.fator_conversao},${p.H ?? ''},${modelo},${datum},${fonte},${grade},${fallback}`
+      );
     } else {
-      csv.push(`${p.lat},${p.long},${p.fator_conversao},${modelo},${datum}`);
+      csv.push(`${p.lat},${p.long},${p.fator_conversao},${modelo},${datum},${fonte},${grade},${fallback}`);
     }
   });
   return csv.join('\n');

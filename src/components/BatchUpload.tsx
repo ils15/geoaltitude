@@ -2,6 +2,10 @@ import React, { useState, useRef } from 'react';
 import { ClipboardPaste, Sparkles, UploadCloud, FileText, Loader2, Download, X, FileWarning } from 'lucide-react';
 import Papa from 'papaparse';
 import { getPontosBatch, abortableSleep, HgeoResult } from '../lib/api';
+import { getUndulationsLocal } from '../lib/localBatch';
+import { isGeoidTransportFailure } from '../lib/geoidModels';
+import { useGeoidSource } from '../hooks/useGeoidSource';
+import { GeoidSourceSelector } from './GeoidSourceSelector';
 import { isValidCoordinate } from '../lib/validation';
 import { applyBatchResponse } from '../lib/batchResults';
 import { reverseGeocode } from '../lib/geocoding';
@@ -13,6 +17,7 @@ import { errorMessage } from '../lib/errors';
 import { parseGeoJson, parseKml, parseXlsx } from '../lib/geoImport';
 
 export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoResult[]) => void }) {
+  const { source: geoidSource, setSource: setGeoidSource } = useGeoidSource();
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -21,6 +26,11 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
   const [mapping, setMapping] = useState({ lat: '', lon: '', h: '' });
   const [parsedData, setParsedData] = useState<Record<string, string>[]>([]);
   const [stats, setStats] = useState({ valid: 0, ignored: 0, failed: 0, foraGrade: 0 });
+  const [sourceSummary, setSourceSummary] = useState<{
+    total: number;
+    local: number;
+    fallback: number;
+  } | null>(null);
   const [seekAddresses, setSeekAddresses] = useState(false);
   const [seekDem, setSeekDem] = useState(false);
   const [failures, setFailures] = useState<Array<{ lat: string; lon: string; motivo: string }>>([]);
@@ -160,6 +170,7 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
     setLoading(true);
     setProgress(0);
     setStats({ valid: 0, ignored: 0, failed: 0, foraGrade: 0 });
+    setSourceSummary(null);
 
     const abort = new AbortController();
     abortRef.current = abort;
@@ -244,10 +255,24 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
       // horário do início (o lote seguinte pode demorar dezenas de segundos).
       const consultadoEm = new Date().toISOString();
       try {
-        const batch = await getPontosBatch(
-          chunk.map((p) => ({ lat: p.lat, lon: p.lon })),
-          { signal: abort.signal }
-        );
+        // Fonte local: grade HG25 em memória, mesmo contrato de resposta.
+        // Fonte auto: API primeiro; falha de transporte/timeout/429/5xx cai para
+        // a grade local **por bloco** (mesma política do ponto único) e o resumo
+        // final contabiliza os pontos como fallback — nunca silencioso.
+        const coords = chunk.map((p) => ({ lat: p.lat, lon: p.lon }));
+        let batch: HgeoResult[];
+        if (geoidSource === 'local') {
+          batch = await getUndulationsLocal(coords);
+        } else {
+          try {
+            batch = await getPontosBatch(coords, { signal: abort.signal });
+          } catch (err) {
+            // Cancelamento do usuário nunca vira fallback.
+            if (abort.signal.aborted) throw err;
+            if (geoidSource !== 'auto' || !isGeoidTransportFailure(err)) throw err;
+            batch = await getUndulationsLocal(coords, { fallback: true });
+          }
+        }
         const outcome = applyBatchResponse(chunk, batch, consultadoEm);
         processedResults.push(...outcome.results);
         foraDaGrade += outcome.foraDaGrade;
@@ -262,7 +287,10 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
           collectedFailures.push({
             lat: String(p.lat),
             lon: String(p.lon),
-            motivo: 'Erro de rede/HTTP na consulta ao IBGE',
+            motivo:
+              geoidSource === 'local'
+                ? 'Grade local hgeoHNOR2025 indisponível ou corrompida'
+                : 'Erro de rede/HTTP na consulta ao IBGE',
           });
         }
       }
@@ -292,6 +320,17 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
 
     setStats((s) => ({ ...s, failed, foraGrade: foraDaGrade }));
     setFailures(collectedFailures);
+
+    // Resumo de origem: a grade local só aparece quando foi realmente usada.
+    // `geoid_fallback` marca os pontos que caíram para a grade por indisponibilidade
+    // da API no modo Automático (a escolha explícita de `local` não conta).
+    const localCount = processedResults.filter((r) => r.geoid_fonte === 'grade-local').length;
+    const fallbackCount = processedResults.filter((r) => r.geoid_fallback === true).length;
+    setSourceSummary({
+      total: processedResults.length,
+      local: localCount,
+      fallback: fallbackCount,
+    });
     // Cancelado pelo usuário não é erro: preserva o que já foi processado.
     if (processedResults.length === 0 && !abort.signal.aborted) {
       setError(
@@ -388,6 +427,13 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
           </button>
         </div>
       </div>
+
+      <GeoidSourceSelector
+        value={geoidSource}
+        onChange={setGeoidSource}
+        context="batch"
+        className="mb-6 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-800/30"
+      />
 
       <div className="space-y-6">
         {step === 'upload' && (
@@ -604,6 +650,31 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
               <p className="text-xs text-ibge-gold mt-3 font-medium">
                 * {stats.failed} pontos com falha de rede/HTTP (após retries)
               </p>
+            )}
+            {!loading && sourceSummary && sourceSummary.total > 0 && (
+              <div
+                data-testid="batch-source-summary"
+                aria-live="polite"
+                className="mt-3 border-t border-ibge-blue/10 pt-3 dark:border-ibge-blue/30"
+              >
+                <p className="text-xs font-medium text-ibge-blue dark:text-ibge-light-blue">
+                  Resumo: {sourceSummary.total} {sourceSummary.total === 1 ? 'ponto processado' : 'pontos processados'}
+                  {sourceSummary.local > 0
+                    ? ` · ${sourceSummary.local} ${sourceSummary.local === 1 ? 'ponto' : 'pontos'} na grade local`
+                    : ' · ondulações via API do IBGE'}
+                  .
+                </p>
+                {sourceSummary.fallback > 0 && (
+                  <p role="status" className="mt-1 flex items-start gap-1.5 text-xs font-medium text-ibge-gold">
+                    <FileWarning className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      {sourceSummary.fallback === 1
+                        ? '1 ponto calculado na grade local por indisponibilidade da API.'
+                        : `${sourceSummary.fallback} pontos calculados na grade local por indisponibilidade da API.`}
+                    </span>
+                  </p>
+                )}
+              </div>
             )}
             <button
               type="button"

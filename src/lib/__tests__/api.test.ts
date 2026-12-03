@@ -338,6 +338,8 @@ describe('getPontosBatch — URL limitada, subdivisão e contrato', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     expect(batch).toHaveLength(1);
     expect(batch[0].modelo).toBe('hgeoHNOR2025_IMBITUBA');
+    expect(batch[0].geoid_fonte).toBe('api');
+    expect(batch[0].grade_versao).toBe('2025');
   });
 
   it('lote acima de 6000 caracteres é subdividido e volta na ordem da entrada', async () => {
@@ -443,5 +445,7 @@ describe('getPontoDec — guarda de contrato', () => {
 
     const result = await getPontoDec(-23.5505, -46.6333, { fetchImpl });
     expect(result.modelo).toBe('hgeoHNOR2025_IMBITUBA');
+    expect(result.geoid_fonte).toBe('api');
+    expect(result.grade_versao).toBe('2025');
   });
 });

@@ -1,4 +1,4 @@
-import type { VerticalDatum } from './hgeoModel';
+import { parseHgeoModel, type VerticalDatum } from './hgeoModel';
 import { parseFatorConversao } from './geodesy';
 
 /** Base da API pública do modelo geoidal oficial do IBGE. */
@@ -18,6 +18,9 @@ const RETRY_AFTER_MAX_MS = 30_000;
 
 /** Timeout de cada tentativa HTTP; estourou, a tentativa seguinte assume. */
 const ATTEMPT_TIMEOUT_MS = 15_000;
+
+/** Origem da ondulação: API oficial do IBGE ou grade HG25 local. */
+export type GeoidFonte = 'api' | 'grade-local';
 
 /**
  * Resposta da API hgeoHNOR do IBGE por ponto.
@@ -45,6 +48,16 @@ export interface HgeoResult {
   datum_vertical?: VerticalDatum;
   /** ISO 8601 do momento da consulta à API. */
   consultado_em?: string;
+  /** Fonte da ondulação (API IBGE ou grade HG25 local). */
+  geoid_fonte?: GeoidFonte;
+  /** Versão da grade/modelo usada para a ondulação. */
+  grade_versao?: string;
+  /**
+   * `true` quando o resultado veio da grade local como fallback do modo
+   * Automático (API indisponível). Ausente/false em escolha explícita da grade
+   * ou em consulta à API.
+   */
+  geoid_fallback?: boolean;
 }
 
 export interface LatLonInput {
@@ -128,20 +141,28 @@ const PONTO_INVALIDO: HgeoResult = Object.freeze({
   modelo: 'fora_grid',
 });
 
+/** Carimba a proveniência da API sem apagar meta já presente no item. */
+function withApiProvenance(res: HgeoResult): HgeoResult {
+  const versao = parseHgeoModel(res.modelo).versao ?? undefined;
+  const next: HgeoResult = { ...res, geoid_fonte: res.geoid_fonte ?? 'api' };
+  if (next.grade_versao === undefined && versao !== undefined) next.grade_versao = versao;
+  return next;
+}
+
 /** Valida o JSON de /ponto_dec ou /ponto_gms (um ponto por resposta). */
 function parsePontoResponse(data: unknown): HgeoResult {
   if (!isHgeoResultItem(data)) {
     throw new Error('Resposta inesperada da API hgeoHNOR: ponto sem lat/long/fator_conversao.');
   }
-  return data;
+  return withApiProvenance(data);
 }
 
 /** Valida o JSON de /pontos, preservando a posição de cada item. */
-function parsePontosResponse(data: unknown): HgeoResult[] {
+export function parsePontosResponse(data: unknown): HgeoResult[] {
   if (!Array.isArray(data)) {
     throw new Error('Resposta inesperada da API hgeoHNOR: o lote não é uma lista.');
   }
-  return data.map((item) => (isHgeoResultItem(item) ? item : { ...PONTO_INVALIDO }));
+  return data.map((item) => (isHgeoResultItem(item) ? withApiProvenance(item) : { ...PONTO_INVALIDO }));
 }
 
 /**

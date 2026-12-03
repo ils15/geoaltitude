@@ -18,6 +18,12 @@ const current2025: HgeoResult = {
   modelo: 'hgeoHNOR2025_SANTANA',
 };
 
+const local2025: HgeoResult = {
+  ...current2025,
+  geoid_fonte: 'grade-local',
+  grade_versao: '2025-v1',
+};
+
 /** Fixture inline de projeto salvo antes da migração (v1, sem `geoid`). */
 const V1_PROJECT = JSON.stringify({
   app: 'geoalt',
@@ -49,12 +55,62 @@ describe('projeto .geoalt.json — v2 com leitor v1', () => {
     expect(project.geoid).toEqual({ modelo: '', versao: null });
   });
 
+  it('buildProject registra fonte/gradeVersao quando o resultado as traz', () => {
+    const project = buildProject([local2025, legacy2020]);
+
+    expect(project.geoid).toEqual({
+      modelo: 'hgeoHNOR2025_SANTANA',
+      versao: '2025',
+      fonte: 'grade-local',
+      gradeVersao: '2025-v1',
+    });
+  });
+
+  it('projeto homogêneo grava fonte/gradeVersao e não marca fallback', () => {
+    const outroLocal: HgeoResult = { ...local2025, lat: '-23.5505', long: '-46.6333' };
+
+    const project = buildProject([local2025, outroLocal]);
+
+    expect(project.geoid).toEqual({
+      modelo: 'hgeoHNOR2025_SANTANA',
+      versao: '2025',
+      fonte: 'grade-local',
+      gradeVersao: '2025-v1',
+    });
+    expect(project.geoid.fallback).toBeUndefined();
+  });
+
+  it('projeto misto grava fonte mixed, omite gradeVersao divergente e marca fallback', () => {
+    const api2025: HgeoResult = { ...current2025, geoid_fonte: 'api', grade_versao: '2025' };
+    const fallbackLocal: HgeoResult = { ...local2025, geoid_fallback: true };
+
+    const project = buildProject([api2025, fallbackLocal]);
+
+    expect(project.geoid.modelo).toBe('hgeoHNOR2025_SANTANA');
+    expect(project.geoid.fonte).toBe('mixed');
+    expect(project.geoid.gradeVersao).toBeUndefined();
+    expect(project.geoid.fallback).toBe(true);
+  });
+
+  it('projeto v2 misto faz round-trip preservando fonte mixed e fallback', () => {
+    const api2025: HgeoResult = { ...current2025, geoid_fonte: 'api', grade_versao: '2025' };
+    const fallbackLocal: HgeoResult = { ...local2025, geoid_fallback: true };
+
+    const parsed = parseProjectDocument(JSON.stringify(buildProject([api2025, fallbackLocal])));
+
+    expect(parsed.geoid.fonte).toBe('mixed');
+    expect(parsed.geoid.gradeVersao).toBeUndefined();
+    expect(parsed.geoid.fallback).toBe(true);
+  });
+
   it('projeto v1 antigo abre sem erro e mantém os resultados', () => {
     const results = parseProjectFile(V1_PROJECT);
 
     expect(results).toHaveLength(1);
     expect(results[0].modelo).toBe('hgeoHNOR2020_IMBITUBA');
     expect(results[0].lat).toBe('-23.5505');
+    expect(results[0].geoid_fonte).toBeUndefined();
+    expect(results[0].grade_versao).toBeUndefined();
 
     const document = parseProjectDocument(V1_PROJECT);
     expect(document.version).toBe(2);
@@ -69,6 +125,19 @@ describe('projeto .geoalt.json — v2 com leitor v1', () => {
     expect(parsed.version).toBe(2);
     expect(parsed.geoid).toEqual({ modelo: 'hgeoHNOR2025_SANTANA', versao: '2025' });
     expect(parsed.results.map((r) => r.modelo)).toEqual(['hgeoHNOR2025_SANTANA', 'hgeoHNOR2020_IMBITUBA']);
+  });
+
+  it('projeto v2 preserva fonte/gradeVersao da grade local no round-trip', () => {
+    const parsed = parseProjectDocument(JSON.stringify(buildProject([local2025])));
+
+    expect(parsed.geoid).toEqual({
+      modelo: 'hgeoHNOR2025_SANTANA',
+      versao: '2025',
+      fonte: 'grade-local',
+      gradeVersao: '2025-v1',
+    });
+    expect(parsed.results[0].geoid_fonte).toBe('grade-local');
+    expect(parsed.results[0].grade_versao).toBe('2025-v1');
   });
 
   it('rejeita arquivo que não é projeto e versão desconhecida', () => {

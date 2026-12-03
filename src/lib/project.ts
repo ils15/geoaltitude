@@ -5,7 +5,7 @@
  * continua lendo projetos v1 (nada é descartado). O hash de compartilhamento
  * também é v2 e aceita v1 na leitura.
  */
-import { isHgeoResultItem, type HgeoResult } from './api';
+import { isHgeoResultItem, type GeoidFonte, type HgeoResult } from './api';
 import { downloadText } from './export';
 import { parseHgeoModel } from './hgeoModel';
 
@@ -16,9 +16,22 @@ export interface GeoAltProject {
   results: HgeoResult[];
 }
 
+/** Fonte derivada do projeto: agregada de todos os resultados com proveniência. */
+export type GeoAltProjectFonte = GeoidFonte | 'mixed';
+
 export interface GeoAltGeoid {
   modelo: string;
   versao: string | null;
+  /**
+   * Fonte da ondulação agregada: `api`/`grade-local` quando todos os resultados
+   * com proveniência concordam, `mixed` quando convivem no mesmo projeto.
+   * Ausente em projetos gravados antes da proveniência.
+   */
+  fonte?: GeoAltProjectFonte;
+  /** Versão da grade/modelo quando **todos** os resultados com proveniência concordam. */
+  gradeVersao?: string;
+  /** `true` quando algum resultado do projeto foi fallback da grade local. */
+  fallback?: boolean;
 }
 
 export interface GeoAltProjectV2 {
@@ -29,11 +42,29 @@ export interface GeoAltProjectV2 {
   results: HgeoResult[];
 }
 
-/** Deriva a proveniência do projeto do primeiro resultado que traz `modelo`. */
+/**
+ * Deriva a proveniência do projeto. O `modelo`/`versao` vêm do primeiro
+ * resultado com modelo; a `fonte` é agregada de **todos** os resultados com
+ * `geoid_fonte` (um projeto misto não pode mentir dizendo `api`), `gradeVersao`
+ * só entra quando todos concordam e `fallback` é `true` se algum ponto caiu
+ * para a grade local por indisponibilidade da API.
+ */
 function deriveGeoid(results: HgeoResult[]): GeoAltGeoid {
   const withModel = results.find((r) => typeof r.modelo === 'string' && r.modelo.trim() !== '');
   const modelo = withModel?.modelo ?? '';
-  return { modelo, versao: parseHgeoModel(modelo).versao };
+  const geoid: GeoAltGeoid = { modelo, versao: parseHgeoModel(modelo).versao };
+
+  const provenance = results.filter((r): r is HgeoResult & { geoid_fonte: GeoidFonte } => Boolean(r.geoid_fonte));
+  if (provenance.length > 0) {
+    const fontes = new Set(provenance.map((r) => r.geoid_fonte));
+    geoid.fonte = fontes.size === 1 ? [...fontes][0] : 'mixed';
+    const versoes = new Set(provenance.map((r) => r.grade_versao ?? ''));
+    const [unica] = versoes;
+    if (versoes.size === 1 && unica) geoid.gradeVersao = unica;
+  }
+
+  if (results.some((r) => r.geoid_fallback === true)) geoid.fallback = true;
+  return geoid;
 }
 
 export function buildProject(results: HgeoResult[]): GeoAltProjectV2 {
@@ -56,8 +87,23 @@ export function exportProjectFile(results: HgeoResult[]) {
 
 function isGeoid(value: unknown): value is GeoAltGeoid {
   if (typeof value !== 'object' || value === null) return false;
-  const g = value as { modelo?: unknown; versao?: unknown };
-  return typeof g.modelo === 'string' && (g.versao === null || typeof g.versao === 'string');
+  const g = value as {
+    modelo?: unknown;
+    versao?: unknown;
+    fonte?: unknown;
+    gradeVersao?: unknown;
+    fallback?: unknown;
+  };
+  const fonteOk = g.fonte === undefined || g.fonte === 'api' || g.fonte === 'grade-local' || g.fonte === 'mixed';
+  const gradeOk = g.gradeVersao === undefined || typeof g.gradeVersao === 'string';
+  const fallbackOk = g.fallback === undefined || typeof g.fallback === 'boolean';
+  return (
+    typeof g.modelo === 'string' &&
+    (g.versao === null || typeof g.versao === 'string') &&
+    fonteOk &&
+    gradeOk &&
+    fallbackOk
+  );
 }
 
 /**
