@@ -22,6 +22,7 @@
     "check:bundle": "node scripts/check-bundle.mjs",
     "check:version": "node scripts/check-version.mjs",
     "check:docs": "node scripts/check-docs.mjs",
+    "check:geoid": "node --experimental-strip-types scripts/geoid/check-catalog.mjs",
     "release:check": "node scripts/release-check.mjs"
   },
   "dependencies": {

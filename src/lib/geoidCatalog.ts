@@ -1,0 +1,412 @@
+/**
+ * Catálogo de modelos geoidais avaliados para o app (S1 do deepwork
+ * `geoides-abertos-multimodelo`).
+ *
+ * A regra central é verificável em código: nenhum modelo pode ser `shipped`
+ * sem `license.redistribution === 'verified'` — exceto quando a pendência está
+ * declarada em `actionRequired`. O tri-estado existe porque um booleano
+ * (`redistributable: true|false`) mentiria sobre o que foi efetivamente lido:
+ * `unverified` significa "a fonte existe, a cláusula de permissão não foi
+ * transcrita".
+ *
+ * Este arquivo é a fonte única do catálogo: `scripts/geoid/check-catalog.mjs`
+ * e `src/lib/__tests__/geoidCatalog.test.ts` importam daqui. Não duplique a
+ * tabela em outro lugar.
+ */
+
+/** Situação da leitura da licença de redistribuição. */
+export type LicenseState = 'verified' | 'unverified' | 'prohibited';
+
+/** Estágio do modelo no produto. */
+export type GeoidStatus = 'shipped' | 'candidate' | 'watchlist' | 'rejected';
+
+/** Grandeza que o modelo entrega: anomalia de altura (ζ), ondulação (N) ou separação (S). */
+export type GeoidQuantity = 'ζ' | 'N' | 'S';
+
+/** Altura resultante da conversão `H = h − grandeza`. */
+export type GeoidHeightType = 'normal' | 'orthometric';
+
+export interface GeoidLicense {
+  /** Identificador do instrumento (SPDX quando existir; nome do termo quando não). */
+  id: string;
+  /** URL oficial do texto da licença/termo lido. */
+  url: string;
+  /** Texto literal transcrito da fonte oficial, quando lido nesta sessão. */
+  text?: string;
+  redistribution: LicenseState;
+  /** Atribuição exigida pela licença, quando houver. */
+  attribution?: string;
+  /** Ressalva sobre o que foi (ou não) lido. */
+  note?: string;
+}
+
+/** Entrada viável (embarcada, candidata ou em observação). */
+export interface GeoidCatalogEntry {
+  id: string;
+  name: string;
+  provider: string;
+  quantity: GeoidQuantity;
+  heightType: GeoidHeightType;
+  datum: string;
+  /** Resolução nativa do produto oficial. */
+  resolutionNative: string;
+  /** Resolução efetivamente embarcada; ausente enquanto não embarcado. */
+  resolutionShipped?: string;
+  coverage: string;
+  format: string;
+  estimatedSize: string;
+  url: string;
+  /** Data do modelo (ISO quando conhecida), não a data de download. */
+  modelDate: string;
+  license: GeoidLicense;
+  /** Oráculo independente usado no gate de paridade. */
+  parityOracle: string;
+  status: Exclude<GeoidStatus, 'rejected'>;
+  note?: string;
+  /** Pendência explícita que autoriza um `shipped` com licença `unverified`. */
+  actionRequired?: string;
+}
+
+/** Entrada rejeitada: só identidade, motivo e fonte. */
+export interface RejectedGeoidEntry {
+  id: string;
+  name: string;
+  provider: string;
+  status: 'rejected';
+  rejectedReason: string;
+  rejectedSourceUrl: string;
+}
+
+export type AnyGeoidEntry = GeoidCatalogEntry | RejectedGeoidEntry;
+
+export type GeoidViolationCode =
+  | 'duplicate-id'
+  | 'shipped-unverified-without-action'
+  | 'license-url-not-https'
+  | 'rejected-missing-reason'
+  | 'rejected-missing-source'
+  | 'rejected-source-not-https'
+  | 'missing-quantity'
+  | 'missing-height-type';
+
+export interface GeoidCatalogViolation {
+  id: string;
+  code: GeoidViolationCode;
+  message: string;
+}
+
+/** URL oficial do diretório hgeoHNOR2025 no FTP do IBGE. */
+const IBGE_HGEOHNOR2025_URL =
+  'https://geoftp.ibge.gov.br/modelos_digitais_de_superficie/modelo_de_ondulacao_geoidal/hgeoHNOR2025/';
+
+export const GEOID_CATALOG = [
+  {
+    id: 'ibge-hgeohnor2025',
+    name: 'hgeoHNOR2025',
+    provider: 'IBGE — Instituto Brasileiro de Geografia e Estatística',
+    quantity: 'ζ',
+    heightType: 'normal',
+    datum: 'REALT-2018 (DVB-I Imbituba / DVB-S Santana)',
+    resolutionNative: '5′ (IMBI5) e 2′ (SANT2)',
+    resolutionShipped: '5′ (IMBI5) e 2′ (SANT2) — grade HG25 v1',
+    coverage: 'Brasil — polígono oficial do IBGE (não o bbox do app)',
+    format: 'API JSON (consulta) + grade binária HG25 (.bin)',
+    estimatedSize: '1.349.568 B (HG25 v1, duas grades)',
+    url: IBGE_HGEOHNOR2025_URL,
+    modelDate: '2026-11-30',
+    license: {
+      id: 'IBGE-PUBLIC-FILES',
+      url: IBGE_HGEOHNOR2025_URL,
+      text: 'Todos os arquivos aqui disponíveis são públicos',
+      redistribution: 'unverified',
+      note: 'declaração de publicidade dos arquivos não equivale a licença de redistribuição de obra derivada; consultar o IBGE antes de tratar como verificado',
+    },
+    parityOracle: 'API oficial hgeoHNOR × grade HG25 (263.088 nós) + 127 fixtures de paridade',
+    status: 'shipped',
+    note: 'Modelo oficial do Brasil, já em produção via API e grade local.',
+    actionRequired:
+      'Consultar o IBGE sobre licença de redistribuição de obra derivada; enquanto isso a redistribuição permanece unverified.',
+  },
+  {
+    id: 'egm2008',
+    name: 'EGM2008',
+    provider: 'NGA — National Geospatial-Intelligence Agency (EUA)',
+    quantity: 'N',
+    heightType: 'orthometric',
+    datum: 'WGS 84 (global)',
+    resolutionNative: '5′ (egm2008-5.pgm oficial)',
+    resolutionShipped: '10′ reamostrada (egm2008-10.bin)',
+    coverage: 'Global',
+    format: 'PGM oficial NGA → .bin GE1A (int16 cm, 10′)',
+    estimatedSize: '4.672.096 B (egm2008-10.bin)',
+    url: 'https://earth-info.nga.mil/',
+    modelDate: '2008',
+    license: {
+      id: 'NGA-EGM2008',
+      url: 'https://earth-info.nga.mil/',
+      redistribution: 'unverified',
+      note: 'texto oficial da NGA não foi transcrito nesta sessão; verificar antes de tratar como verificado',
+    },
+    parityOracle: 'GeoidEval (GeographicLib) com egm2008-5.pgm oficial — tolerância 0,3 m pela reamostragem 10′',
+    status: 'shipped',
+    note: 'Grade global já embarcada em public/geoid/egm2008-10.bin e selecionável na consulta de ondulação.',
+    actionRequired: 'Transcrever o termo de uso da NGA para o binário embarcado; hoje a redistribuição é unverified.',
+  },
+  {
+    id: 'ga-ausgeoid2020',
+    name: 'AUSGeoid2020',
+    provider: 'Geoscience Australia',
+    quantity: 'ζ',
+    heightType: 'orthometric',
+    datum: 'AHD (GDA2020)',
+    resolutionNative: '1′ — VERIFICAR na documentação oficial',
+    coverage: 'Austrália — VERIFICAR máscara oficial (offshore/ilhas)',
+    format: 'Grade oficial — VERIFICAR layout',
+    estimatedSize: 'a medir — VERIFICAR',
+    url: 'https://www.ga.gov.au/',
+    modelDate: 'VERIFICAR data de publicação',
+    license: {
+      id: 'CC-BY-4.0',
+      url: 'https://www.ga.gov.au/copyright',
+      text: 'All material on this website is licensed under the Creative Commons Attribution 4.0 International Licence',
+      redistribution: 'verified',
+      attribution: '© Commonwealth of Australia (Geoscience Australia) 2026',
+    },
+    parityOracle: 'VERIFICAR oráculo independente (AUSGeoid computation service da GA)',
+    status: 'candidate',
+    note: 'Único candidato com redistribuição verificada nesta sessão. A relação ζ → AHD precisa ser conferida antes de embarcar.',
+  },
+  {
+    id: 'nrcan-cgg2013a',
+    name: 'CGG2013a',
+    provider: 'Natural Resources Canada (NRCan)',
+    quantity: 'N',
+    heightType: 'orthometric',
+    datum: 'CGVD2013 (NAD83(CSRS))',
+    resolutionNative: '2′ — VERIFICAR na documentação oficial',
+    coverage: 'Canadá — VERIFICAR máscara oficial',
+    format: 'Grade oficial — VERIFICAR layout',
+    estimatedSize: 'a medir — VERIFICAR',
+    url: 'https://natural-resources.canada.ca/',
+    modelDate: '2013 — VERIFICAR versão "a"',
+    license: {
+      id: 'OGL-CANADA',
+      url: 'https://open.canada.ca/en/open-government-licence-canada',
+      redistribution: 'unverified',
+      note: 'transcrever cláusula de permissão antes de embarcar',
+    },
+    parityOracle: 'VERIFICAR oráculo independente (calculadora oficial do NRCan para CGVD2013)',
+    status: 'candidate',
+  },
+  {
+    id: 'ngs-geoid18',
+    name: 'GEOID18',
+    provider: 'NOAA / National Geodetic Survey (NGS)',
+    quantity: 'N',
+    heightType: 'orthometric',
+    datum: 'NAVD 88 (NAD83(2011))',
+    resolutionNative: '1′ — VERIFICAR na documentação oficial',
+    coverage: 'EUA — VERIFICAR cobertura (CONUS, AK, HI, PR/USVI)',
+    format: 'Grade oficial NGS — VERIFICAR layout',
+    estimatedSize: 'a medir — VERIFICAR',
+    url: 'https://www.ngs.noaa.gov/GEOID/GEOID18/',
+    modelDate: '2018 — VERIFICAR',
+    license: {
+      id: 'NGS-GEOID18-TERMS',
+      url: 'https://www.ngs.noaa.gov/GEOID/GEOID18/',
+      redistribution: 'unverified',
+      note: 'não foi possível ler o texto oficial nesta sessão (timeout/404); verificar antes de embarcar',
+    },
+    parityOracle: 'VERIFICAR oráculo independente (NGS Geoid Interpolation service)',
+    status: 'candidate',
+  },
+  {
+    id: 'linz-nzgeoid2016',
+    name: 'NZGeoid2016',
+    provider: 'Toitū Te Whenua — Land Information New Zealand (LINZ)',
+    quantity: 'ζ',
+    heightType: 'orthometric',
+    datum: 'NZVD2016',
+    resolutionNative: '1′ — VERIFICAR na documentação oficial',
+    coverage: 'Nova Zelândia — VERIFICAR máscara oficial',
+    format: 'Grade oficial LINZ — VERIFICAR layout',
+    estimatedSize: 'a medir — VERIFICAR',
+    url: 'https://www.linz.govt.nz/',
+    modelDate: '2016 — VERIFICAR',
+    license: {
+      id: 'LINZ-NZGEOID2016-TERMS',
+      url: 'https://www.linz.govt.nz/',
+      redistribution: 'unverified',
+      note: 'não foi possível ler o texto oficial nesta sessão (timeout/404); verificar antes de embarcar',
+    },
+    parityOracle: 'VERIFICAR oráculo independente (LINZ coordinate converter)',
+    status: 'candidate',
+  },
+  {
+    id: 'ngs-napgd2022',
+    name: 'GEOID2022 (NAPGD2022)',
+    provider: 'NOAA / National Geodetic Survey (NGS)',
+    quantity: 'N',
+    heightType: 'orthometric',
+    datum: 'NAPGD2022',
+    resolutionNative: '1′ — VERIFICAR na documentação oficial',
+    coverage: 'EUA — VERIFICAR cobertura da versão beta',
+    format: 'Grade oficial NGS — VERIFICAR layout',
+    estimatedSize: 'a medir — VERIFICAR',
+    url: 'https://www.ngs.noaa.gov/NAPGD2022/',
+    modelDate: '2022 (beta até 2027)',
+    license: {
+      id: 'NGS-NAPGD2022-TERMS',
+      url: 'https://www.ngs.noaa.gov/NAPGD2022/',
+      redistribution: 'unverified',
+      note: 'não foi possível ler o texto oficial nesta sessão; verificar antes de embarcar',
+    },
+    parityOracle: 'VERIFICAR oráculo independente (NGS)',
+    status: 'watchlist',
+    note: 'Substituto do NAVD 88 ainda em beta até 2027; observar sem embarcar.',
+  },
+] as const satisfies readonly GeoidCatalogEntry[];
+
+export const REJECTED_GEOIDS = [
+  {
+    id: 'gsi-japan-geoid',
+    name: 'GSI geoid (Japão)',
+    provider: 'Geospatial Information Authority of Japan (GSI)',
+    status: 'rejected',
+    rejectedReason: 'conversão e distribuição exigem aprovação sob a 測量法 (Survey Act)',
+    rejectedSourceUrl: 'https://www.gsi.go.jp/ENGLISH/',
+  },
+  {
+    id: 'egm2020',
+    name: 'EGM2020',
+    provider: 'NGA (EUA)',
+    status: 'rejected',
+    rejectedReason: 'sem download público',
+    rejectedSourceUrl: 'https://earth-info.nga.mil/',
+  },
+  {
+    id: 'xgm2020',
+    name: 'XGM2020',
+    provider: 'GFZ German Research Centre for Geosciences',
+    status: 'rejected',
+    rejectedReason: 'coeficientes não distribuídos',
+    rejectedSourceUrl: 'https://www.gfz.de/',
+  },
+  {
+    id: 'osgm15-uk',
+    name: 'OSGM15',
+    provider: 'Ordnance Survey (Reino Unido)',
+    status: 'rejected',
+    rejectedReason: 'licença restritiva',
+    rejectedSourceUrl: 'https://www.ordnancesurvey.co.uk/',
+  },
+  {
+    id: 'trimble-geoid',
+    name: 'Trimble geoid models',
+    provider: 'Trimble',
+    status: 'rejected',
+    rejectedReason: 'EULA por dispositivo',
+    rejectedSourceUrl: 'https://www.trimble.com/',
+  },
+  {
+    id: 'leica-geoid',
+    name: 'Leica geoid models',
+    provider: 'Leica Geosystems',
+    status: 'rejected',
+    rejectedReason: 'EULA por dispositivo',
+    rejectedSourceUrl: 'https://leica-geosystems.com/',
+  },
+  {
+    id: 'carlson-geoid',
+    name: 'Carlson geoid models',
+    provider: 'Carlson Software',
+    status: 'rejected',
+    rejectedReason: 'EULA por dispositivo',
+    rejectedSourceUrl: 'https://www.carlsonsw.com/',
+  },
+] as const satisfies readonly RejectedGeoidEntry[];
+
+export const SHIPPED_MODELS = GEOID_CATALOG.filter((entry) => entry.status === 'shipped');
+export const CANDIDATES = GEOID_CATALOG.filter((entry) => entry.status === 'candidate');
+export const WATCHLIST = GEOID_CATALOG.filter((entry) => entry.status === 'watchlist');
+export const REJECTED = REJECTED_GEOIDS;
+
+export const ALL_GEOID_ENTRIES: readonly AnyGeoidEntry[] = [...GEOID_CATALOG, ...REJECTED_GEOIDS];
+
+function isRejected(entry: AnyGeoidEntry): entry is RejectedGeoidEntry {
+  return entry.status === 'rejected';
+}
+
+function isBlank(value: string | undefined): boolean {
+  return typeof value !== 'string' || value.trim() === '';
+}
+
+/**
+ * Aplica as invariantes do catálogo e devolve todas as violações encontradas
+ * (vazio = catálogo íntegro). Usado pelo teste e pelo `check:geoid`.
+ */
+export function findCatalogViolations(entries: readonly AnyGeoidEntry[]): GeoidCatalogViolation[] {
+  const violations: GeoidCatalogViolation[] = [];
+  const seen = new Set<string>();
+
+  for (const entry of entries) {
+    if (seen.has(entry.id)) {
+      violations.push({
+        id: entry.id,
+        code: 'duplicate-id',
+        message: `id "${entry.id}" aparece mais de uma vez no catálogo`,
+      });
+    }
+    seen.add(entry.id);
+
+    if (isRejected(entry)) {
+      if (isBlank(entry.rejectedReason)) {
+        violations.push({
+          id: entry.id,
+          code: 'rejected-missing-reason',
+          message: 'entrada rejected sem rejectedReason',
+        });
+      }
+      if (isBlank(entry.rejectedSourceUrl)) {
+        violations.push({
+          id: entry.id,
+          code: 'rejected-missing-source',
+          message: 'entrada rejected sem rejectedSourceUrl',
+        });
+      } else if (!entry.rejectedSourceUrl.startsWith('https://')) {
+        violations.push({
+          id: entry.id,
+          code: 'rejected-source-not-https',
+          message: `rejectedSourceUrl não é https:// (${entry.rejectedSourceUrl})`,
+        });
+      }
+      continue;
+    }
+
+    if (!entry.license.url.startsWith('https://')) {
+      violations.push({
+        id: entry.id,
+        code: 'license-url-not-https',
+        message: `license.url não é https:// (${entry.license.url})`,
+      });
+    }
+
+    if (isBlank(entry.quantity)) {
+      violations.push({ id: entry.id, code: 'missing-quantity', message: 'quantity ausente' });
+    }
+
+    if (isBlank(entry.heightType)) {
+      violations.push({ id: entry.id, code: 'missing-height-type', message: 'heightType ausente' });
+    }
+
+    if (entry.status === 'shipped' && entry.license.redistribution !== 'verified' && isBlank(entry.actionRequired)) {
+      violations.push({
+        id: entry.id,
+        code: 'shipped-unverified-without-action',
+        message: 'modelo shipped com redistribuição não verificada e sem actionRequired',
+      });
+    }
+  }
+
+  return violations;
+}
