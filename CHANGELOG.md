@@ -3,6 +3,29 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 versionamento [SemVer](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`).
 
+## [1.3.0] — 2026-12-03
+
+Modelo oficial do IBGE passa a funcionar **sem rede**, com paridade medida e origem explícita no resultado.
+
+### Adicionado
+
+- Grade offline **HG25** (1.349.568 B, sha256 reprodutível): malhas IMBI5/SANT2, ζ em float32, σ em uint8, bitmap de cobertura e polígono Santana embutido.
+- Seletor de fonte `auto`/`api`/`local` (persistido em `geoalt.geoidSource`) e chip **API**/**Grade local** por resultado, com resumo de origem no lote.
+- Processamento de lote offline usando o mesmo `applyBatchResponse`; `fora_grid` continua ausência de cobertura, não falha.
+- Proveniência `geoid_fonte`, `grade_versao` e `geoid_fallback` no CSV, no projeto `.geoalt.json` v2 e no reprocessamento; projeto misto grava `fonte: mixed` em vez de herdar a fonte do primeiro ponto.
+- Rota de cache `hgeohnor2025-grid` e invariantes de precache/integridade da grade no `check:bundle`.
+- [`docs/adr/0003-hgeohnor2025-offline.md`](docs/adr/0003-hgeohnor2025-offline.md) e a seção "Modelo geoidal offline" em [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md).
+
+### Alterado
+
+- CSV ganha três colunas append-only no fim: `geoid_fonte`, `grade_versao` e `geoid_fallback`; arquivos antigos continuam legíveis.
+- Precache cresce +1,29 MiB (total ~5,56 MiB) para a grade local já estar instalada na abertura offline.
+
+### Nota
+
+- Paridade medida: amostrados 127/127 (96 com valor, 31 `fora_grid`), `max |Δ| = 0,5 mm`, `P95 = 0,5 mm`, cobertura 100% e σ com pior desvio de 1,7 cm.
+- A borda de cobertura pode diferir da API em ~½ célula; a máscara foi sondada em 2026-12-03 e atualizá-la exige nova sondagem + `--check`.
+
 ## [1.2.0] — 2026-12-02
 
 Endurecimento de build, CI e documentação: gates que verificam de verdade,
@@ -172,6 +195,7 @@ e resiliência de lote.
   tutorial; projeto salvável `.geoalt.json` e sessão compartilhável por URL.
 - CI (typecheck + 597 testes + ESLint + E2E Playwright) e deploy automático.
 
+[1.3.0]: https://github.com/ils15/geoaltitude/releases/tag/v1.3.0
 [1.2.0]: https://github.com/ils15/geoaltitude/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ils15/geoaltitude/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ils15/geoaltitude/releases/tag/v1.0.0

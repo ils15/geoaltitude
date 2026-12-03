@@ -19,6 +19,8 @@ Receptor GNSS entrega altitude elipsoidal (h); projeto, cadastro e obra exigem a
 
 O app processa lotes (CSV, XLSX, GeoJSON, KML, shapefile), consulta o modelo oficial pela API pública do IBGE e mostra mapa, perfil altimétrico e discrepância. Fora do modelo do IBGE, escolha **EGM96** ou **EGM2008** como modelo geoidal e o ζ é avaliado localmente no navegador — o EGM2008 baixa a grade no primeiro uso e só depois funciona offline pelo cache do service worker; não há troca automática de modelo. Na conversão de ponto único, há uma comparação **opcional** com o EGM96 (checkbox), exibida ao lado do modelo escolhido. Conversões UTM, LTM, ECEF, datum e ITRF funcionam sempre offline.
 
+O modelo oficial também tem **modo offline**: a grade **HG25** (hgeoHNOR2025) roda no navegador com paridade medida de 0,5 mm contra a API e +1,3 MB no install.
+
 ## Desenvolvimento
 
 Requisito: Node.js `>= 22.12`. Não há chave de API nem backend: o processamento é client-side e a consulta ao IBGE é pública.
@@ -74,8 +76,12 @@ docs/             arquitetura, release, dependências e ADRs
 - [`docs/DEPENDENCIAS.md`](docs/DEPENDENCIAS.md) — políticas de versão, restrições e auditoria.
 - [`CHANGELOG.md`](CHANGELOG.md) — o que mudou em cada versão.
 - Página **Novidades** — `dist/novidades.html`, gerada do `CHANGELOG.md` no build; não é conteúdo versionado.
-- [`ROADMAP.md`](ROADMAP.md) — fases concluídas e próximo épico.
+- [`ROADMAP.md`](ROADMAP.md) — fases concluídas e backlog.
 - [`AGENTS.md`](AGENTS.md) — convenções e roteamento de agentes.
+
+## Dados e atribuição
+
+Dados: IBGE — modelo hgeoHNOR2025 (grades IMBI5/SANT2), obtidos em 2026-11-30 / sondagem 2026-12-03; uso conforme a política de dados abertos do IBGE.
 
 ## Licença
 
