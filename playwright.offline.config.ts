@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * E2E **offline real** da grade HG25 (hgeoHNOR2025) — build + preview.
+ * E2E **offline real** da grade geoidal GEO1 (hgeoHNOR2025) — build + preview.
  *
  * Em `vite dev` o service worker não é registrado, então `context.setOffline(true)`
  * testaria a rede, não o precache: o teste passaria (ou falharia) pelo motivo

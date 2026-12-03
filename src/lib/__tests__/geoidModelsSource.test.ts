@@ -9,15 +9,18 @@ vi.mock('../api', async (importOriginal) => {
   return { ...actual, getPontoDec: vi.fn() };
 });
 
-vi.mock('../hgeohnor2025Grid', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../hgeohnor2025Grid')>();
+vi.mock('../hgeohnor2025Loader', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../hgeohnor2025Loader')>();
   const { readFileSync } = await import('node:fs');
-  const model = actual.parseHgeohnorGrid(readFileSync('public/geoid/hgeohnor2025-v1.bin').buffer);
+  const { GeoidGridError } = await import('../hgeohnor2025Grid');
+  const disk = readFileSync('public/geoid/br-hgeohnor2025-v1.geo1');
+  const buffer = disk.buffer.slice(disk.byteOffset, disk.byteOffset + disk.byteLength);
+  const model = actual.createHgeohnorGridFromGeo1(buffer);
   return {
     ...actual,
     loadHgeohnorGrid: () => {
       gridState.loads += 1;
-      if (gridState.fail) return Promise.reject(new actual.GeoidGridError('fetch', 'grade offline simulada'));
+      if (gridState.fail) return Promise.reject(new GeoidGridError('fetch', 'grade offline simulada'));
       return Promise.resolve(model);
     },
   };

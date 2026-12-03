@@ -160,3 +160,36 @@ describe('catálogo de geoides — mutações detectadas', () => {
     expect(codesFor([broken])).toEqual(expect.arrayContaining(['missing-quantity', 'missing-height-type']));
   });
 });
+
+describe('catálogo de geoides — ids curtos do GEO1', () => {
+  it('todo modelo viável declara binaryId único, ASCII e ≤ 15 bytes', () => {
+    const ids = viableEntries.map((entry) => entry.binaryId);
+    expect(new Set(ids).size).toBe(ids.length);
+
+    for (const entry of viableEntries) {
+      expect(entry.binaryId, `${entry.id} sem binaryId`).toMatch(/^[\x20-\x7e]{1,15}$/);
+      expect(Buffer.byteLength(entry.binaryId, 'utf8'), `${entry.id}: ${entry.binaryId}`).toBeLessThanOrEqual(15);
+    }
+  });
+
+  it('segue a convenção de ids documentada em docs/GEO1.md', () => {
+    expect(viablesById('ibge-hgeohnor2025').binaryId).toBe('hgeohnor2025');
+    expect(viablesById('ngs-geoid18').binaryId).toBe('geoid18');
+    expect(viablesById('ga-ausgeoid2020').binaryId).toBe('ausgeoid2020');
+    expect(viablesById('nrcan-cgg2013a').binaryId).toBe('cgg2013a');
+    expect(viablesById('linz-nzgeoid2016').binaryId).toBe('nzgeoid2016');
+  });
+
+  it('detecta binaryId com mais de 15 bytes e binaryId duplicado', () => {
+    const ibge = viablesById('ibge-hgeohnor2025');
+    const tooLong: GeoidCatalogEntry = { ...ibge, binaryId: 'x'.repeat(16) };
+    expect(codesFor([tooLong])).toContain('binary-id-invalid');
+
+    const other: GeoidCatalogEntry = {
+      ...viablesById('egm2008'),
+      id: 'egm2008-alias',
+      binaryId: ibge.binaryId,
+    };
+    expect(codesFor([ibge, other])).toContain('duplicate-binary-id');
+  });
+});

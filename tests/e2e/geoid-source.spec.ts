@@ -1,9 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 
 /**
- * Fonte da ondulação (API x grade HG25) — E2E contra `vite dev`.
+ * Fonte da ondulação (API x grade GEO1) — E2E contra `vite dev`.
  *
- * A grade real (`public/geoid/hgeohnor2025-v1.bin`, 1,3 MB) é servida pelo
+ * A grade real (`public/geoid/br-hgeohnor2025-v1.geo1`, 1,3 MB) é servida pelo
  * próprio dev server; só a API do IBGE é mockada, para o caso `API`.
  */
 async function mockIbgeApi(page: Page) {
@@ -31,7 +31,7 @@ async function abrirAltimetria(page: Page) {
   await page.getByRole('tab', { name: 'Altimetria' }).click();
 }
 
-test('fonte Grade local: SP e Macapá na HG25, chip e H coerente', async ({ page }) => {
+test('fonte Grade local: SP e Macapá na grade publicada, chip e H coerente', async ({ page }) => {
   await abrirAltimetria(page);
 
   // Grupo acessível: fieldset/legend + rádios nativos.
@@ -81,6 +81,8 @@ test('fonte API: consulta ao IBGE e chip API', async ({ page }) => {
 });
 
 test('grade local indisponível: mensagem e retry visíveis', async ({ page }) => {
+  // Sem `.geo1` e sem a ponte HG25, não há de onde carregar a grade.
+  await page.route('**/geoid/br-hgeohnor2025-v1.geo1', (route) => route.abort());
   await page.route('**/geoid/hgeohnor2025-v1.bin', (route) => route.abort());
   await abrirAltimetria(page);
 

@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, type Page, type Request, type Response } from '@playwright/test';
 
 /**
- * E2E **offline real** da grade HG25 — roda contra build + preview
+ * E2E **offline real** da grade geoidal (GEO1) — roda contra build + preview
  * (`playwright.offline.config.ts`), nunca contra `vite dev`.
  *
  * O roteiro é o do T5.2: o service worker precisa estar no controle **antes**
@@ -24,10 +24,10 @@ interface GridManifest {
 }
 
 const manifest = JSON.parse(
-  readFileSync(new URL('../../public/geoid/hgeohnor2025-v1.json', import.meta.url), 'utf8')
+  readFileSync(new URL('../../public/geoid/br-hgeohnor2025-v1.json', import.meta.url), 'utf8')
 ) as GridManifest;
 
-const GRID_PATH = 'geoid/hgeohnor2025-v1.bin';
+const GRID_PATH = 'geoid/br-hgeohnor2025-v1.geo1';
 const TOLERANCIA_M = 0.01;
 
 /** Espera o SW registrar, recarrega e exige que ele esteja controlando a página. */
@@ -114,7 +114,7 @@ async function lerGradeDoCache(page: Page) {
   }, GRID_PATH);
 }
 
-test.describe('grade HG25 offline (build + service worker)', () => {
+test.describe('grade geoidal offline (GEO1) — build + service worker', () => {
   test('São Paulo: H = 103,078 pela grade local, sem rede', async ({ page, context }) => {
     await assumirControleDoServiceWorker(page);
     await context.setOffline(true);
@@ -125,7 +125,7 @@ test.describe('grade HG25 offline (build + service worker)', () => {
     const zeta = await lerNumeroDoCampo(page, 'Ondulação (N)');
     expect(Math.abs(zeta - -3.078)).toBeLessThanOrEqual(TOLERANCIA_M);
     await expect(page.getByTestId('geoid-origin-badge').first()).toContainText('Grade local');
-    await expect(page.getByText(/fonte: grade local \(HG25\)/)).toBeVisible();
+    await expect(page.getByText(/fonte: grade local \(hgeoHNOR2025 · GEO1\)/)).toBeVisible();
 
     await page.getByLabel('Altitude elipsoidal (h)').fill('100');
     const h = await lerHDoCartao(page);
@@ -194,8 +194,8 @@ test.describe('grade HG25 offline (build + service worker)', () => {
     await abrirAltimetria(page);
     await selecionarGradeLocal(page);
 
-    expect(requisicoesDaGrade.length, 'nenhuma request para a grade HG25 foi observada').toBeGreaterThan(0);
-    expect(respostasDaGrade.length, 'nenhuma resposta para a grade HG25 foi observada').toBeGreaterThan(0);
+    expect(requisicoesDaGrade.length, 'nenhuma request para a grade geoidal (GEO1) foi observada').toBeGreaterThan(0);
+    expect(respostasDaGrade.length, 'nenhuma resposta para a grade geoidal (GEO1) foi observada').toBeGreaterThan(0);
     for (const response of respostasDaGrade) {
       // Playwright 1.65 expõe `fromServiceWorker()` no Response (o Request tem
       // `serviceWorker()`, que só marca requests originadas *no* SW).
@@ -207,7 +207,9 @@ test.describe('grade HG25 offline (build + service worker)', () => {
     expect(cache!.url).toContain(GRID_PATH);
     expect(cache!.cacheName).toContain('workbox-precache');
     expect(cache!.bytes).toBe(manifest.bytes);
-    expect(cache!.contentLength).toBe(String(manifest.bytes));
+    // O `.geo1` não tem MIME registrado no preview e pode vir sem content-length;
+    // quando presente, precisa concordar com o manifesto.
+    if (cache!.contentLength !== null) expect(cache!.contentLength).toBe(String(manifest.bytes));
     expect(cache!.sha256).toBe(manifest.sha256);
 
     console.log(
@@ -239,7 +241,7 @@ test.describe('grade HG25 offline (build + service worker)', () => {
     const zeta = await lerNumeroDoCampo(page, 'Ondulação (N)');
     expect(Math.abs(zeta - -3.078)).toBeLessThanOrEqual(TOLERANCIA_M);
     await expect(page.getByTestId('geoid-origin-badge').first()).toContainText('Grade local');
-    await expect(page.getByText(/fonte: grade local \(HG25\)/)).toBeVisible();
+    await expect(page.getByText(/fonte: grade local \(hgeoHNOR2025 · GEO1\)/)).toBeVisible();
     // Aviso de fallback: visível, textual (não só cor) e persistente junto do resultado.
     const avisoFallback = page.getByTestId('geoid-fallback-notice');
     await expect(avisoFallback).toBeVisible({ timeout: 30_000 });
@@ -252,7 +254,7 @@ test.describe('grade HG25 offline (build + service worker)', () => {
     console.log(
       `[offline-geoid] fallback Automático → "${linhaDeOrigem}" · ` +
         `API abortada ${abortsDaApi.length}x (${[...new Set(abortsDaApi)].join(', ')}) · ` +
-        `requests da grade HG25=${requisicoesDaGrade.length}`
+        `requests da grade geoidal (GEO1)=${requisicoesDaGrade.length}`
     );
 
     // Modo API: a mesma falha precisa virar erro visível, nunca fallback silencioso.

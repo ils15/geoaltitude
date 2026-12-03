@@ -386,6 +386,40 @@ describe('GEO1 — normalização de orientação', () => {
     const canonical = sampleOrFail(south, MODEL_ID, 0.75, -9);
     expect(wrapped.value).toBe(canonical.value);
   });
+
+  it('orientation 0 preserva lon0 cru (Object.is), sem normalizar o último bit', () => {
+    // -74.958333 não é múltiplo de 2⁻⁴³: `normalizeLongitude` o deslocaria para
+    // -74.95833299999998 e mudaria o último bit da spline.
+    const lon0 = -74.958333;
+    const model = parseGeo1Grid(
+      buildGeo1({ width: 2, height: 2, lat0: -10, lon0, latStep: 0.5, lonStep: 0.5, value: () => 0 })
+    );
+
+    expect(Object.is(model.grids[0].lon0, lon0), `lon0=${model.grids[0].lon0}`).toBe(true);
+    expect(Object.is(model.grids[0].lon0, -74.95833299999998)).toBe(false);
+  });
+
+  it('orientation 1 normaliza lon0 (0..360) para [-180, 180)', () => {
+    const lon0Raw = 285.041667;
+    const expected = (((lon0Raw % 360) + 540) % 360) - 180;
+    const model = parseGeo1Grid(
+      buildGeo1({
+        width: 2,
+        height: 2,
+        lat0: 2,
+        lon0: lon0Raw,
+        latStep: 0.5,
+        lonStep: 0.5,
+        orientation: 'ROW0_NORTH',
+        value: () => 0,
+      })
+    );
+
+    expect(model.grids[0].lon0).toBe(expected);
+    expect(model.grids[0].lon0).toBeGreaterThanOrEqual(-180);
+    expect(model.grids[0].lon0).toBeLessThan(180);
+    expect(Object.is(model.grids[0].lon0, lon0Raw)).toBe(false);
+  });
 });
 
 describe('GEO1 — validação estrita', () => {
@@ -420,6 +454,21 @@ describe('GEO1 — validação estrita', () => {
     const corrupted = VALID.slice(0);
     new DataView(corrupted).setUint32(GRIDS_OFFSET + 14, 4, true);
     expectGeo1Error(() => parseGeo1Grid(corrupted), 'payload');
+  });
+
+  it('lon0 fora do domínio da orientação', () => {
+    for (const lon0 of [180, -181, 360]) {
+      const corrupted = VALID.slice(0);
+      new DataView(corrupted).setFloat64(GRIDS_OFFSET + 30, lon0, true);
+      expectGeo1Error(() => parseGeo1Grid(corrupted), 'grid');
+    }
+
+    for (const lon0 of [-1, 360, 400]) {
+      const corrupted = VALID.slice(0);
+      new DataView(corrupted).setUint8(GRIDS_OFFSET + 12, 1); // ROW0_NORTH
+      new DataView(corrupted).setFloat64(GRIDS_OFFSET + 30, lon0, true);
+      expectGeo1Error(() => parseGeo1Grid(corrupted), 'grid');
+    }
   });
 
   it('orientation desconhecida e string table com índice inválido', () => {
