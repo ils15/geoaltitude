@@ -7,68 +7,73 @@ Converte altitude geométrica (GNSS) em altitude normal com o modelo geoidal ofi
 [![Stack](https://img.shields.io/badge/stack-React%2019%20%2B%20TypeScript%20%2B%20Vite-3178c6)](package.json)
 [![Geoides](https://img.shields.io/badge/geoides-hgeoHNOR2025%20%C2%B7%20EGM96%20%C2%B7%20EGM2008-green)](https://servicodados.ibge.gov.br/api/docs)
 
-## O que é
-
-Receptor GNSS entrega altitude elipsoidal (h); projeto, cadastro e obra exigem altitude normal (H), referida à REALT-2018. A ponte entre as duas é a anomalia de altura do quase-geoide N, exibida como N, pela relação `H = h − N`, e no Brasil quem define N é o hgeoHNOR2025 do IBGE, em vigor desde 30/11/2026.
-
-O app resolve isso em lote: importa CSV, KML, GeoJSON, XLSX ou Shapefile, consulta o modelo oficial pela API pública do IBGE (lotes de 100 pontos, 750 ms entre chamadas), calcula H e mostra mapa, perfil altimétrico e gráfico de discrepância. Para pontos fora da grade ou trabalho sem rede, avalia EGM96 e EGM2008 localmente no navegador.
-
-A aba de conversões cobre UTM, LTM, ECEF, datum (SIRGAS2000, WGS84, SAD69(96), SAD69 clássico, Córrego Alegre) e ITRF2000 ↔ ITRF2014 com época — tudo offline. Do navegador só saem as coordenadas enviadas ao IBGE, ao Nominatim (endereço aproximado) e ao Open-Meteo (elevação de DEM).
-
-## Modelo geoidal
-
-O campo `modelo` de cada resultado identifica a versão usada; `versao`, `datum_vertical` e `consultado_em` viajam junto do ponto.
-
-| Aspecto         | hgeoHNOR2025 (IBGE, divulgação 30/11/2026)                                                     |
-| --------------- | ---------------------------------------------------------------------------------------------- |
-| Base            | `SAM_QGEOID2023` + correções por Colocação por Mínimos Quadrados                               |
-| Grades          | 5′ `IMBI5` (Imbituba) + 2′ `SANT2` (Santana/AP)                                                |
-| Interpolação    | spline bicúbica sobre pontos centrais, entrada em SIRGAS2000                                   |
-| Resultado       | altitude **normal** (REALT-2018), com **DVB-I** (Imbituba) ou **DVB-S** (Santana/AP) por ponto |
-| Estações / REQM | 1.410 SAT-RN · 5,58 cm nas 1.262 estações comuns                                               |
-
-A cobertura é definida pela grade oficial (5′ Imbituba + 2′ Santana dentro do polígono), **não** por uma caixa envolvente: fora dela a API responde `fora_grid`, e o app exibe o aviso em vez de estimar um valor. Na maior parte do Brasil a diferença em relação ao modelo anterior (2020) é **inferior a 12 cm**; na Amazônia pode chegar a **~60 cm** — recalcule valores de `H` copiados de exemplos antigos antes de usar em projeto.
-
 ## Demo
 
 <https://ils15.github.io/geoaltitude/> — na aba de lote, clique em _Usar dados de exemplo_ (13 pontos pelo Brasil) e depois em _Processar Agora_.
 
 Arquivo de exemplo: [`public/exemplos/geoalt_demo.csv`](public/exemplos/geoalt_demo.csv).
 
-## Instalação
+## O que é
+
+Receptor GNSS entrega altitude elipsoidal (h); projeto, cadastro e obra exigem altitude normal (H), referida à REALT-2018. A ponte é a anomalia de altura do quase-geoide (ζ, exibida como N) pela relação `H = h − ζ`. No Brasil, quem define ζ é o hgeoHNOR2025 do IBGE, em vigor desde 30/11/2026.
+
+O app processa lotes (CSV, XLSX, GeoJSON, KML, shapefile), consulta o modelo oficial pela API pública do IBGE e mostra mapa, perfil altimétrico e discrepância. Fora do modelo do IBGE, escolha **EGM96** ou **EGM2008** como modelo geoidal e o ζ é avaliado localmente no navegador — o EGM2008 baixa a grade no primeiro uso e só depois funciona offline pelo cache do service worker; não há troca automática de modelo. Na conversão de ponto único, há uma comparação **opcional** com o EGM96 (checkbox), exibida ao lado do modelo escolhido. Conversões UTM, LTM, ECEF, datum e ITRF funcionam sempre offline.
+
+## Desenvolvimento
+
+Requisito: Node.js `>= 22.12`. Não há chave de API nem backend: o processamento é client-side e a consulta ao IBGE é pública.
 
 ```bash
-npm install
-npm run dev      # Vite em http://localhost:3000
+npm ci                 # instala exatamente a partir do package-lock.json
+npm run dev            # Vite em http://localhost:3000
+npm run verify         # typecheck + lint + format + testes + links dos docs
+npm test               # testes unitários (Vitest)
+npm run e2e            # Playwright (fluxo demo e conversões)
+npm run build          # build de produção em dist/
+npm run release:check  # gate completo: versão + verify + e2e + build + orçamento
 ```
 
-Não há chave de API nem backend: a consulta ao IBGE é pública e o processamento é client-side.
+## Scripts
 
-## Uso
-
-Na interface, envie um arquivo de pontos com latitude, longitude e altitude elipsoidal:
-
-```csv
-latitude,longitude,altitude_elipsoidal,descricao
--22.9492,-43.1545,-1.07,"Rio de Janeiro - Pão de Açúcar (RJ)"
--23.5505,-46.6333,756.84,"São Paulo - Praça da Sé (SP)"
-```
-
-O resultado traz N, H e a incerteza do modelo por ponto, com exportação para CSV, KML, DXF em UTM (Z = H) e relatório técnico em PDF. Para gerar a versão de produção:
-
-```bash
-npm run build
-npm run preview
-```
+| Script                  | O que faz                                                      | Quando usar           |
+| ----------------------- | -------------------------------------------------------------- | --------------------- |
+| `npm run dev`           | Servidor Vite com HMR na porta 3000                            | Desenvolvimento       |
+| `npm run typecheck`     | `tsc --noEmit` com `strict`                                    | Antes de commitar     |
+| `npm run lint`          | ESLint 10 com regras tipo-checadas                             | Antes de commitar     |
+| `npm run format`        | Prettier escrevendo os arquivos                                | Formatação            |
+| `npm run format:check`  | Prettier em modo verificação                                   | Gate local e CI       |
+| `npm test`              | Vitest, uma passada                                            | Lógica alterada       |
+| `npm run test:watch`    | Vitest em modo watch                                           | Ciclo TDD             |
+| `npm run test:slice`    | Vitest com reporter `dot`                                      | Fatia de teste rápida |
+| `npm run e2e`           | Playwright no Chromium                                         | Mudou UI ou fluxo     |
+| `npm run verify`        | typecheck + lint + format:check + test + docs                  | Antes de push         |
+| `npm run build`         | Build de produção                                              | Antes de release      |
+| `npm run preview`       | Serve o `dist/` localmente                                     | Conferir build        |
+| `npm run check:bundle`  | Orçamento de bundle + invariantes offline                      | Após o build          |
+| `npm run check:version` | pkg == lock == CHANGELOG == tag                                | Antes da tag          |
+| `npm run check:docs`    | Links relativos em todos os `*.md` da raiz + `docs/` recursivo | Antes de push         |
+| `npm run release:check` | check:version + verify + e2e + build + check:bundle            | Antes da tag          |
+| `npm run clean`         | Remove `dist/`                                                 | Build sujo            |
 
 ## Estrutura
 
 ```
-src/lib/          geodésia, modelos geoidais, importação/exportação, relatório PDF
+src/lib/          geodésia, modelo geoidal, importação/exportação, relatório PDF
 src/components/   mapa, lote, conversões, gráficos
-public/geoid/     grade EGM2008 (4,7 MB, baixada sob demanda)
+src/hooks/        histórico e tema (localStorage)
+public/geoid/     grade EGM2008 (~4,7 MB, baixada sob demanda)
+scripts/          gates Node puros (bundle, versão, docs, release)
 tests/e2e/        Playwright
+docs/             arquitetura, release, dependências e ADRs
 ```
+
+## Documentação
+
+- [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) — como o app funciona, modelo geoidal, contrato da API, PWA e privacidade.
+- [`docs/RELEASE.md`](docs/RELEASE.md) — SemVer, workflows, runbook de release e rollback.
+- [`docs/DEPENDENCIAS.md`](docs/DEPENDENCIAS.md) — políticas de versão, restrições e auditoria.
+- [`CHANGELOG.md`](CHANGELOG.md) — o que mudou em cada versão.
+- [`ROADMAP.md`](ROADMAP.md) — fases concluídas e próximo épico.
 
 ## Licença
 

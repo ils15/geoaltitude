@@ -2,18 +2,19 @@
 
 > Como o mesmo código vira **web, Android (Play Store), Windows, macOS, Linux** e — no futuro — iOS.
 > Princípios: **a web é a fonte da verdade** (o site em `ils15.github.io/geoaltitude` é o produto),
-> os empacotadores só o embrulham; **zero servidor**; **versionamento SemVer** com releases por tag.
+> os empacotadores só o embrulham; **zero servidor**. Versionamento, gatilhos e runbook de release
+> estão em [`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## Visão geral e status
 
-| #   | Alvo                      | Empacotamento                                                          | Status                       | Pré-requisito externo                                                               |
-| --- | ------------------------- | ---------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------- |
-| D1  | **Web + GitHub Releases** | Build estático zippado por tag                                         | ✅ **ativo** (`release.yml`) | —                                                                                   |
-| D2  | **Android — APK local**   | TWA (Bubblewrap) ou Capacitor; alternativa sem SDK: **PWABuilder.com** | 🔜 pronto para executar      | JDK 17 + Android SDK (só se buildar localmente)                                     |
-| D3  | **Android — Play Store**  | O mesmo APK/AAB da D2 (AAB exigido pela Play)                          | ⏳ aguardando conta          | Conta Play (US$ 25 única) + D-U-N-S (organização) ou teste fechado 20×14d (pessoal) |
-| D4  | **Windows**               | 1º: PWA na **Microsoft Store**; 2º: **Tauri** (.msi/.exe)              | 🔜 planejado                 | Conta MS Store (US$ 19 única)                                                       |
-| D5  | **macOS / Linux**         | Tauri (dmg/AppImage, build no CI)                                      | ⏳ futuro                    | Certificados de assinatura (opcional)                                               |
-| D6  | **iOS**                   | Capacitor/Tauri mobile                                                 | ⏳ futuro                    | Conta Apple (US$ 99/**ano**) + Mac para build                                       |
+| #   | Alvo                      | Empacotamento                                                          | Status                    | Pré-requisito externo                                                               |
+| --- | ------------------------- | ---------------------------------------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------- |
+| D1  | **Web + GitHub Releases** | Build estático zippado por tag                                         | **ativo** (`release.yml`) | —                                                                                   |
+| D2  | **Android — APK local**   | TWA (Bubblewrap) ou Capacitor; alternativa sem SDK: **PWABuilder.com** | pronto para executar      | JDK 17 + Android SDK (só se buildar localmente)                                     |
+| D3  | **Android — Play Store**  | O mesmo APK/AAB da D2 (AAB exigido pela Play)                          | aguardando conta          | Conta Play (US$ 25 única) + D-U-N-S (organização) ou teste fechado 20×14d (pessoal) |
+| D4  | **Windows**               | 1º: PWA na **Microsoft Store**; 2º: **Tauri** (.msi/.exe)              | planejado                 | Conta MS Store (US$ 19 única)                                                       |
+| D5  | **macOS / Linux**         | Tauri (dmg/AppImage, build no CI)                                      | futuro                    | Certificados de assinatura (opcional)                                               |
+| D6  | **iOS**                   | Capacitor/Tauri mobile                                                 | futuro                    | Conta Apple (US$ 99/**ano**) + Mac para build                                       |
 
 **Custo total das lojas principais**: US$ 25 (Google, única) + US$ 19 (Microsoft, única) = **US$ 44**.
 D-U-N-S: **gratuito** na D&B (`dnb.com.br`) — só necessário para conta de organização no Google.
@@ -22,18 +23,7 @@ D-U-N-S: **gratuito** na D&B (`dnb.com.br`) — só necessário para conta de or
 
 ## Versionamento e releases
 
-- **SemVer**: `MAJOR.MINOR.PATCH` — muda o MAJOR só se quebrar compatibilidade de arquivos `.geoalt.json`/DXF;
-- **Tags** `vX.Y.Z` disparam o workflow `release.yml` → cria a **GitHub Release** com notas automáticas e anexa o `opengeoaltitude-selfhost-vX.Y.Z.zip` (build web para self-host);
-- **`CHANGELOG.md`** registra o que mudou em cada versão (atualizar junto com a tag);
-- O número de versão exibido no app deve acompanhar o `package.json` (`version`).
-
-### Checklist de release (a cada versão)
-
-1. Atualizar `CHANGELOG.md` (seção `[não lançado]` → versão nova);
-2. `npm version patch|minor|major` (sobe o `package.json` e cria o commit);
-3. `git push origin main --tags`;
-4. Conferir a Release gerada em `github.com/ils15/geoaltitude/actions`;
-5. O deploy do site acontece pelo CI normal (todo push em `main`).
+SemVer, workflows, runbook e rollback estão documentados em [`docs/RELEASE.md`](docs/RELEASE.md). Em resumo: a tag `vX.Y.Z` dispara o `release.yml`, que anexa o build web zippado à GitHub Release; o site é publicado pelo CI a cada push em `main`.
 
 ---
 
@@ -73,7 +63,7 @@ Dois caminhos; o **B** não exige instalar nada no computador.
 | Organização        | exige **D-U-N-S** (grátis na D&B, `dnb.com.br`, ~2–4 semanas) e **dispensa** o teste fechado                            |
 | Pessoal            | sem D-U-N-S, mas exige **teste fechado com 20 testadores por 14 dias** antes de produção                                |
 | Formato            | **AAB** (não APK)                                                                                                       |
-| Privacidade        | URL pública: `https://ils15.github.io/geoaltitude/privacidade.html` ✅ (já publicada)                                   |
+| Privacidade        | URL pública: `https://ils15.github.io/geoaltitude/privacidade.html` (já publicada)                                      |
 | Segurança de dados | "Não coletamos dados" + declarar serviços de terceiros (IBGE/OSM/Open-Meteo) conforme `privacidade.html`                |
 | Listagem           | Ícones PNG 512 (converter do `favicon.svg`), 2+ screenshots de celular, descrição curta/completa, categoria Ferramentas |
 | Risco de revisão   | TWA de site pode ser questionado (política 10.2) — defesa: uso offline real, PWA quality, ferramenta técnica            |
