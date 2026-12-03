@@ -1,0 +1,1149 @@
+{
+  "capturedAt": "2026-12-03T13:03:14.041Z",
+  "api": "https://servicodados.ibge.gov.br/api/v1/hgeohnor/pontos",
+  "amostras": [
+    {
+      "lat": -3.119,
+      "lon": -60.0217,
+      "zeta": -12.53,
+      "incerteza": 0.074,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "amazonia",
+      "ponto": "Manaus"
+    },
+    {
+      "lat": -7.6,
+      "lon": -73.7,
+      "zeta": 20.881,
+      "incerteza": 0.101,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "amazonia",
+      "ponto": "Acre oeste (Cruzeiro do Sul)"
+    },
+    {
+      "lat": 0.8,
+      "lon": -66,
+      "zeta": 1.542,
+      "incerteza": 0.101,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "amazonia",
+      "ponto": "Pico da Neblina"
+    },
+    {
+      "lat": -0.97,
+      "lon": -62.93,
+      "zeta": -7.212,
+      "incerteza": 0.101,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "amazonia",
+      "ponto": "Rio Negro (Barcelos)"
+    },
+    {
+      "lat": -3.35,
+      "lon": -64.71,
+      "zeta": 0.259,
+      "incerteza": 0.101,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "amazonia",
+      "ponto": "Tefé"
+    },
+    {
+      "lat": -4.25,
+      "lon": -69.94,
+      "zeta": 17.524,
+      "incerteza": 0.101,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "amazonia",
+      "ponto": "Tabatinga"
+    },
+    {
+      "lat": -9.97,
+      "lon": -67.81,
+      "zeta": 24.517,
+      "incerteza": 0.098,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "amazonia",
+      "ponto": "Rio Branco"
+    },
+    {
+      "lat": -8.76,
+      "lon": -63.9,
+      "zeta": 11.693,
+      "incerteza": 0.073,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "amazonia",
+      "ponto": "Porto Velho"
+    },
+    {
+      "lat": -1.9,
+      "lon": -55.52,
+      "zeta": -22.312,
+      "incerteza": 0.1,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "amazonia",
+      "ponto": "Óbidos"
+    },
+    {
+      "lat": -2.44,
+      "lon": -54.7,
+      "zeta": -20.888,
+      "incerteza": 0.078,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "amazonia",
+      "ponto": "Santarém"
+    },
+    {
+      "lat": -23.96,
+      "lon": -46.33,
+      "zeta": -4.675,
+      "incerteza": 0.074,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "litoral",
+      "ponto": "Santos"
+    },
+    {
+      "lat": -8.05,
+      "lon": -34.88,
+      "zeta": -5.773,
+      "incerteza": 0.055,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "litoral",
+      "ponto": "Recife"
+    },
+    {
+      "lat": -12.97,
+      "lon": -38.5,
+      "zeta": -11.11,
+      "incerteza": 0.043,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "litoral",
+      "ponto": "Salvador"
+    },
+    {
+      "lat": -1.25,
+      "lon": -48.42,
+      "zeta": -25.791,
+      "incerteza": 0.086,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "litoral",
+      "ponto": "Belém (Mosqueiro)"
+    },
+    {
+      "lat": -3.73,
+      "lon": -38.52,
+      "zeta": -9.24,
+      "incerteza": 0.037,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "litoral",
+      "ponto": "Fortaleza"
+    },
+    {
+      "lat": -22.91,
+      "lon": -43.17,
+      "zeta": -6.074,
+      "incerteza": 0.039,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "litoral",
+      "ponto": "Rio de Janeiro"
+    },
+    {
+      "lat": -20.32,
+      "lon": -40.34,
+      "zeta": -7.327,
+      "incerteza": 0.073,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "litoral",
+      "ponto": "Vitória"
+    },
+    {
+      "lat": -9.67,
+      "lon": -35.74,
+      "zeta": -9.285,
+      "incerteza": 0.061,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "litoral",
+      "ponto": "Maceió"
+    },
+    {
+      "lat": -14.79,
+      "lon": -39.05,
+      "zeta": -8.393,
+      "incerteza": 0.056,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "litoral",
+      "ponto": "Ilhéus"
+    },
+    {
+      "lat": -2.53,
+      "lon": -44.3,
+      "zeta": -25.798,
+      "incerteza": 0.068,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "litoral",
+      "ponto": "São Luís"
+    },
+    {
+      "lat": -30.03,
+      "lon": -51.23,
+      "zeta": 5.09,
+      "incerteza": 0.087,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "sul",
+      "ponto": "Porto Alegre"
+    },
+    {
+      "lat": -31.77,
+      "lon": -52.34,
+      "zeta": 9.109,
+      "incerteza": 0.073,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "sul",
+      "ponto": "Pelotas"
+    },
+    {
+      "lat": -27.6,
+      "lon": -48.55,
+      "zeta": 0.665,
+      "incerteza": 0.072,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "sul",
+      "ponto": "Florianópolis"
+    },
+    {
+      "lat": -25.43,
+      "lon": -49.27,
+      "zeta": 4.103,
+      "incerteza": 0.054,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "sul",
+      "ponto": "Curitiba"
+    },
+    {
+      "lat": -33.69,
+      "lon": -53.46,
+      "zeta": 12.188,
+      "incerteza": 0.078,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "sul",
+      "ponto": "Chuí (extremo sul)"
+    },
+    {
+      "lat": -25.55,
+      "lon": -54.58,
+      "zeta": 5.078,
+      "incerteza": 0.075,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "sul",
+      "ponto": "Foz do Iguaçu"
+    },
+    {
+      "lat": -29.17,
+      "lon": -51.18,
+      "zeta": 6.295,
+      "incerteza": 0.07,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "sul",
+      "ponto": "Caxias do Sul"
+    },
+    {
+      "lat": -27.82,
+      "lon": -50.33,
+      "zeta": 6.045,
+      "incerteza": 0.062,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "sul",
+      "ponto": "Lages"
+    },
+    {
+      "lat": -15.6,
+      "lon": -56.1,
+      "zeta": 2.042,
+      "incerteza": 0.057,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "centro_oeste",
+      "ponto": "Cuiabá"
+    },
+    {
+      "lat": -15.79,
+      "lon": -47.88,
+      "zeta": -12.694,
+      "incerteza": 0.043,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "centro_oeste",
+      "ponto": "Brasília"
+    },
+    {
+      "lat": -20.44,
+      "lon": -54.65,
+      "zeta": 1.944,
+      "incerteza": 0.059,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "centro_oeste",
+      "ponto": "Campo Grande"
+    },
+    {
+      "lat": -16.68,
+      "lon": -49.25,
+      "zeta": -10.024,
+      "incerteza": 0.051,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "centro_oeste",
+      "ponto": "Goiânia"
+    },
+    {
+      "lat": -15.89,
+      "lon": -52.26,
+      "zeta": -5.297,
+      "incerteza": 0.084,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "centro_oeste",
+      "ponto": "Barra do Garças"
+    },
+    {
+      "lat": -19.01,
+      "lon": -57.65,
+      "zeta": 13.588,
+      "incerteza": 0.075,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "centro_oeste",
+      "ponto": "Corumbá"
+    },
+    {
+      "lat": -11.86,
+      "lon": -55.5,
+      "zeta": -8.664,
+      "incerteza": 0.097,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "centro_oeste",
+      "ponto": "Sinop"
+    },
+    {
+      "lat": -16.47,
+      "lon": -54.64,
+      "zeta": -0.564,
+      "incerteza": 0.08,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "centro_oeste",
+      "ponto": "Rondonópolis"
+    },
+    {
+      "lat": -10.18,
+      "lon": -48.33,
+      "zeta": -17.901,
+      "incerteza": 0.091,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Palmas"
+    },
+    {
+      "lat": -19.92,
+      "lon": -43.94,
+      "zeta": -6.388,
+      "incerteza": 0.077,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Belo Horizonte"
+    },
+    {
+      "lat": -23.55,
+      "lon": -46.63,
+      "zeta": -3.079,
+      "incerteza": 0.064,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "São Paulo"
+    },
+    {
+      "lat": -22.9,
+      "lon": -47.06,
+      "zeta": -4.443,
+      "incerteza": 0.071,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Campinas"
+    },
+    {
+      "lat": -21.18,
+      "lon": -47.81,
+      "zeta": -6.983,
+      "incerteza": 0.069,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Ribeirão Preto"
+    },
+    {
+      "lat": -18.92,
+      "lon": -48.28,
+      "zeta": -10.659,
+      "incerteza": 0.073,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Uberlândia"
+    },
+    {
+      "lat": -16.73,
+      "lon": -43.86,
+      "zeta": -12.222,
+      "incerteza": 0.071,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Montes Claros"
+    },
+    {
+      "lat": -9.39,
+      "lon": -40.5,
+      "zeta": -13.301,
+      "incerteza": 0.058,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Petrolina"
+    },
+    {
+      "lat": -7.21,
+      "lon": -39.31,
+      "zeta": -10.338,
+      "incerteza": 0.045,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Juazeiro do Norte"
+    },
+    {
+      "lat": -5.09,
+      "lon": -42.8,
+      "zeta": -21.931,
+      "incerteza": 0.076,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Teresina"
+    },
+    {
+      "lat": -5.53,
+      "lon": -47.49,
+      "zeta": -25.344,
+      "incerteza": 0.053,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Imperatriz"
+    },
+    {
+      "lat": -5.37,
+      "lon": -49.12,
+      "zeta": -23.983,
+      "incerteza": 0.05,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Marabá"
+    },
+    {
+      "lat": -3.2,
+      "lon": -52.21,
+      "zeta": -24.909,
+      "incerteza": 0.092,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Altamira"
+    },
+    {
+      "lat": 2.82,
+      "lon": -60.67,
+      "zeta": -15.975,
+      "incerteza": 0.077,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Boa Vista"
+    },
+    {
+      "lat": -22.22,
+      "lon": -54.81,
+      "zeta": 2.856,
+      "incerteza": 0.076,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Dourados"
+    },
+    {
+      "lat": -23.31,
+      "lon": -51.16,
+      "zeta": -3.417,
+      "incerteza": 0.069,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Londrina"
+    },
+    {
+      "lat": -23.42,
+      "lon": -51.94,
+      "zeta": -2.284,
+      "incerteza": 0.065,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Maringá"
+    },
+    {
+      "lat": -27.1,
+      "lon": -52.62,
+      "zeta": 6.06,
+      "incerteza": 0.067,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Chapecó"
+    },
+    {
+      "lat": -28.26,
+      "lon": -52.41,
+      "zeta": 8.415,
+      "incerteza": 0.08,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Passo Fundo"
+    },
+    {
+      "lat": -29.68,
+      "lon": -53.8,
+      "zeta": 9.676,
+      "incerteza": 0.062,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Santa Maria"
+    },
+    {
+      "lat": -29.75,
+      "lon": -57.09,
+      "zeta": 13.995,
+      "incerteza": 0.077,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Uruguaiana"
+    },
+    {
+      "lat": -31.33,
+      "lon": -54.1,
+      "zeta": 13.176,
+      "incerteza": 0.068,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Bagé"
+    },
+    {
+      "lat": -32.03,
+      "lon": -52.1,
+      "zeta": 8.479,
+      "incerteza": 0.09,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Rio Grande"
+    },
+    {
+      "lat": -26.3,
+      "lon": -48.85,
+      "zeta": 0.785,
+      "incerteza": 0.076,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Joinville"
+    },
+    {
+      "lat": -14.85,
+      "lon": -40.84,
+      "zeta": -9.917,
+      "incerteza": 0.072,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Vitória da Conquista"
+    },
+    {
+      "lat": -12.27,
+      "lon": -38.97,
+      "zeta": -11.668,
+      "incerteza": 0.059,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Feira de Santana"
+    },
+    {
+      "lat": -5.79,
+      "lon": -35.21,
+      "zeta": -4.885,
+      "incerteza": 0.082,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Natal"
+    },
+    {
+      "lat": -7.12,
+      "lon": -34.86,
+      "zeta": -4.98,
+      "incerteza": 0.075,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "João Pessoa"
+    },
+    {
+      "lat": -10.91,
+      "lon": -37.07,
+      "zeta": -10.347,
+      "incerteza": 0.077,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "interior",
+      "ponto": "Aracaju"
+    },
+    {
+      "lat": 0.0349,
+      "lon": -51.0694,
+      "zeta": -23.021,
+      "incerteza": 0.035,
+      "modelo": "hgeoHNOR2025_SANTANA",
+      "estrato": "santana_dentro",
+      "ponto": "Macapá (centro)"
+    },
+    {
+      "lat": 0.041667,
+      "lon": -51.041667,
+      "zeta": -22.963,
+      "incerteza": 0.036,
+      "modelo": "hgeoHNOR2025_SANTANA",
+      "estrato": "santana_dentro",
+      "ponto": "Macapá (nó exato SANT2)"
+    },
+    {
+      "lat": 3.84,
+      "lon": -51.83,
+      "zeta": -31.526,
+      "incerteza": 0.047,
+      "modelo": "hgeoHNOR2025_SANTANA",
+      "estrato": "santana_dentro",
+      "ponto": "Oiapoque"
+    },
+    {
+      "lat": 2.5,
+      "lon": -51,
+      "zeta": -28.797,
+      "incerteza": 0.041,
+      "modelo": "hgeoHNOR2025_SANTANA",
+      "estrato": "santana_dentro",
+      "ponto": "Calçoene"
+    },
+    {
+      "lat": -1.4558,
+      "lon": -48.4902,
+      "zeta": -25.733,
+      "incerteza": 0.083,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "santana_fora",
+      "ponto": "Belém (centro, fora do polígono)"
+    },
+    {
+      "lat": -0.62,
+      "lon": -47.35,
+      "zeta": -26.148,
+      "incerteza": 0.096,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "santana_fora",
+      "ponto": "Salinópolis (fora do polígono)"
+    },
+    {
+      "lat": -3.8576,
+      "lon": -32.4297,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "Fernando de Noronha"
+    },
+    {
+      "lat": -3.8653,
+      "lon": -33.8092,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "Atol das Rocas"
+    },
+    {
+      "lat": -20.5059,
+      "lon": -29.3208,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "Trindade"
+    },
+    {
+      "lat": 0.9167,
+      "lon": -29.35,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "São Pedro e São Paulo"
+    },
+    {
+      "lat": -20,
+      "lon": -36,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "Oceano a leste de Vitória"
+    },
+    {
+      "lat": -33,
+      "lon": -52,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "Oceano ao sul de Rio Grande"
+    },
+    {
+      "lat": 5.958333,
+      "lon": -74.958333,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "Canto NW da IMBI5"
+    },
+    {
+      "lat": 5.958333,
+      "lon": -32.041667,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "Canto NE da IMBI5"
+    },
+    {
+      "lat": -34.958333,
+      "lon": -74.958333,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "Canto SW da IMBI5"
+    },
+    {
+      "lat": -34.958333,
+      "lon": -32.041667,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "Canto SE da IMBI5"
+    },
+    {
+      "lat": -20,
+      "lon": -32.041567,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "1e-4° a leste do limite"
+    },
+    {
+      "lat": -34.958433,
+      "lon": -46,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "1e-4° ao sul do limite"
+    },
+    {
+      "lat": -20,
+      "lon": -74.958433,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "1e-4° a oeste do limite"
+    },
+    {
+      "lat": 5.958433,
+      "lon": -60,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "borda_cobertura",
+      "ponto": "1e-4° ao norte do limite"
+    },
+    {
+      "lat": -23.541667,
+      "lon": -46.625,
+      "zeta": -3.069,
+      "incerteza": 0.064,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "SP nó exato"
+    },
+    {
+      "lat": -23.541666,
+      "lon": -46.624999,
+      "zeta": -3.069,
+      "incerteza": 0.064,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "SP nó +1e-6°"
+    },
+    {
+      "lat": -23.541667,
+      "lon": -46.625001,
+      "zeta": -3.069,
+      "incerteza": 0.064,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "SP nó -1e-6°"
+    },
+    {
+      "lat": -23.5,
+      "lon": -46.583333,
+      "zeta": -3.022,
+      "incerteza": 0.066,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "SP meio de célula NE"
+    },
+    {
+      "lat": -23.5,
+      "lon": -46.666667,
+      "zeta": -3.021,
+      "incerteza": 0.063,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "SP meio de célula NW"
+    },
+    {
+      "lat": -23.5,
+      "lon": -46.5,
+      "zeta": -3.051,
+      "incerteza": 0.07,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "SP centro da célula a leste"
+    },
+    {
+      "lat": -23.541667,
+      "lon": -46.541667,
+      "zeta": -3.133,
+      "incerteza": 0.067,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "SP nó vizinho a leste"
+    },
+    {
+      "lat": -23.458333,
+      "lon": -46.625,
+      "zeta": -2.979,
+      "incerteza": 0.066,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "SP nó vizinho ao norte"
+    },
+    {
+      "lat": -15.791667,
+      "lon": -47.875,
+      "zeta": -12.698,
+      "incerteza": 0.043,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "BSB nó exato"
+    },
+    {
+      "lat": -15.791666,
+      "lon": -47.874999,
+      "zeta": -12.698,
+      "incerteza": 0.043,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "BSB nó +1e-6°"
+    },
+    {
+      "lat": -15.75,
+      "lon": -47.833333,
+      "zeta": -12.777,
+      "incerteza": 0.044,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "BSB meio de célula NE"
+    },
+    {
+      "lat": -15.666667,
+      "lon": -47.833333,
+      "zeta": -13.002,
+      "incerteza": 0.048,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "BSB centro da célula ao norte"
+    },
+    {
+      "lat": -15.791667,
+      "lon": -47.791667,
+      "zeta": -12.831,
+      "incerteza": 0.042,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "BSB nó vizinho a leste"
+    },
+    {
+      "lat": -3.125,
+      "lon": -60.041667,
+      "zeta": -12.479,
+      "incerteza": 0.073,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "Manaus nó exato"
+    },
+    {
+      "lat": -3.124999,
+      "lon": -60.041666,
+      "zeta": -12.479,
+      "incerteza": 0.073,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "Manaus nó +1e-6°"
+    },
+    {
+      "lat": -3.083334,
+      "lon": -60,
+      "zeta": -12.625,
+      "incerteza": 0.075,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "Manaus meio de célula NE"
+    },
+    {
+      "lat": -22.958333,
+      "lon": -43.291667,
+      "zeta": -5.972,
+      "incerteza": 0.049,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "Serra do Mar nó exato"
+    },
+    {
+      "lat": -22.916667,
+      "lon": -43.25,
+      "zeta": -6.054,
+      "incerteza": 0.043,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "borda_celula",
+      "ponto": "Serra do Mar meio de célula NE"
+    },
+    {
+      "lat": -26.401732,
+      "lon": -59.217436,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #1"
+    },
+    {
+      "lat": -9.436109,
+      "lon": -44.012374,
+      "zeta": -14.976,
+      "incerteza": 0.086,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #2"
+    },
+    {
+      "lat": -22.272212,
+      "lon": -64.570556,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #3"
+    },
+    {
+      "lat": -24.313629,
+      "lon": -44.394142,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #4"
+    },
+    {
+      "lat": -5.95755,
+      "lon": -39.575634,
+      "zeta": -10.955,
+      "incerteza": 0.067,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #5"
+    },
+    {
+      "lat": -19.923091,
+      "lon": -61.2191,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #6"
+    },
+    {
+      "lat": -2.65833,
+      "lon": -38.349714,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #7"
+    },
+    {
+      "lat": -2.89299,
+      "lon": -69.543931,
+      "zeta": 14.92,
+      "incerteza": 0.101,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #8"
+    },
+    {
+      "lat": -13.061141,
+      "lon": -63.97851,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #9"
+    },
+    {
+      "lat": -25.886713,
+      "lon": -62.247065,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #10"
+    },
+    {
+      "lat": -13.721586,
+      "lon": -71.208011,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #11"
+    },
+    {
+      "lat": -1.471988,
+      "lon": -61.905947,
+      "zeta": -8.538,
+      "incerteza": 0.101,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #12"
+    },
+    {
+      "lat": -29.561769,
+      "lon": -70.10074,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #13"
+    },
+    {
+      "lat": -15.243565,
+      "lon": -39.001691,
+      "zeta": -7.651,
+      "incerteza": 0.062,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #14"
+    },
+    {
+      "lat": 4.240908,
+      "lon": -52.662506,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #15"
+    },
+    {
+      "lat": -27.957491,
+      "lon": -35.99265,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #16"
+    },
+    {
+      "lat": -11.920122,
+      "lon": -36.259079,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #17"
+    },
+    {
+      "lat": 2.535506,
+      "lon": -39.365682,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #18"
+    },
+    {
+      "lat": -32.137226,
+      "lon": -45.62153,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #19"
+    },
+    {
+      "lat": -3.824067,
+      "lon": -70.460558,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #20"
+    },
+    {
+      "lat": 3.002223,
+      "lon": -71.152055,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #21"
+    },
+    {
+      "lat": -14.517471,
+      "lon": -57.945514,
+      "zeta": 7.879,
+      "incerteza": 0.075,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #22"
+    },
+    {
+      "lat": -22.539901,
+      "lon": -50.787311,
+      "zeta": -5.546,
+      "incerteza": 0.081,
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #23"
+    },
+    {
+      "lat": -24.435338,
+      "lon": -58.63898,
+      "zeta": null,
+      "incerteza": null,
+      "modelo": "fora_grid",
+      "estrato": "aleatorio",
+      "ponto": "aleatório #24"
+    }
+  ]
+}
