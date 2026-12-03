@@ -28,15 +28,18 @@
  *   k) `dist/sw.js` precachear `novidades.html` (é gerada depois do manifest do
  *      Workbox; precacheá-la custaria o install para todos e revisão instável).
  *
- *   Grade HG25 offline
- *   l) `dist/geoid/hgeohnor2025-v1.bin` faltar, divergir de `bytes`/`sha256` do
- *      manifesto `geoid/hgeohnor2025-v1.json`, ou passar de 2 MiB;
- *   m) a grade HG25 não estiver no precache de `dist/sw.js` (o app não abre offline
- *      com `fetch('geoid/hgeohnor2025-v1.bin')`) ou faltar a rota de segurança
- *      `hgeohnor2025-grid`;
- *   n) `egm2008-10.bin` (4,7 MB) entrar no precache — o teto de 4 MiB esconderia
+ *   Grade GEO1 offline
+ *   l) `dist/geoid/br-hgeohnor2025-v1.geo1` faltar, divergir de `bytes`/`sha256`
+ *      do manifesto `geoid/br-hgeohnor2025-v1.json`, ou passar de 2 MiB;
+ *   m) o `.geo1` não estiver no precache de `dist/sw.js` (o app não abre offline
+ *      com `fetch('geoid/br-hgeohnor2025-v1.geo1')`) ou faltar a rota de
+ *      segurança `hgeohnor2025-grid`;
+ *   n) qualquer `.bin` HG25 (`hgeohnor2025-v<N>.bin`, não só v1) entrar no
+ *      precache — ele é só uma ponte de uma release e não pode onerar o install;
+ *      o guard do `.geo1` também recusa versão diferente da publicada;
+ *   o) `egm2008-10.bin` (4,7 MB) entrar no precache — o teto de 4 MiB esconderia
  *      a regressão até o próximo visitante pagar o download;
- *   o) o precache total (somatório dos arquivos referenciados por `dist/sw.js`
+ *   p) o precache total (somatório dos arquivos referenciados por `dist/sw.js`
  *      em disco) passar de 7 MiB — instalação offline cresce sem limite.
  *
  * Uso: node scripts/check-bundle.mjs [--dir=dist]
@@ -57,13 +60,20 @@ const LIMITS = {
   precacheTotal: 7 * MB,
 };
 
-/** Grade HG25: binário, manifesto e teto de 2 MiB por arquivo precacheado. */
-const HG25 = {
-  bin: 'geoid/hgeohnor2025-v1.bin',
-  manifest: 'geoid/hgeohnor2025-v1.json',
+/** Grade GEO1 publicada: binário, manifesto e teto de 2 MiB por arquivo precacheado. */
+const GEO1 = {
+  bin: 'geoid/br-hgeohnor2025-v1.geo1',
+  manifest: 'geoid/br-hgeohnor2025-v1.json',
+  binaryId: 'hgeohnor2025',
   cacheName: 'hgeohnor2025-grid',
   maxBytes: 2 * MB,
 };
+
+/** HG25 antigo: ponte de uma release, nunca precacheado (qualquer versão). */
+const LEGACY_HG25_BIN_RE = /^hgeohnor2025-v\d+\.bin$/;
+
+/** GEO1 publicado: o instalado é v1, mas o guard reconhece qualquer versão. */
+const GEO1_BIN_RE = /^br-hgeohnor2025-v\d+\.geo1$/;
 
 /** Grade global pesada que deve ficar FORA do precache (rota `egm2008-grid`). */
 const EGM2008_BIN = 'egm2008-10.bin';
@@ -268,14 +278,29 @@ if (!existsSync(swPath)) {
       failures.push(`import estático do entry \`${imported}\` não está no precache de dist/sw.js`);
   }
 
-  // ------------------------------------------------ grade HG25 (offline)
+  // ------------------------------------------------ grade GEO1 (offline)
   const relUrl = (u) => u.replace(/^\//, '').split('?')[0];
-  if (!precacheUrls.some((u) => relUrl(u) === HG25.bin))
-    failures.push(`dist/sw.js não precacheia \`${HG25.bin}\` (o app não abre offline com a grade HG25)`);
+  if (!precacheUrls.some((u) => relUrl(u) === GEO1.bin))
+    failures.push(`dist/sw.js não precacheia \`${GEO1.bin}\` (o app não abre offline com a grade GEO1)`);
 
-  if (!sw.includes(HG25.cacheName))
+  const otherGeo1 = precache.filter((n) => GEO1_BIN_RE.test(n) && n !== basename(GEO1.bin));
+  if (otherGeo1.length > 0)
     failures.push(
-      `dist/sw.js não registra a rota \`${HG25.cacheName}\` (a grade HG25 ficaria sem fallback CacheFirst fora do precache)`
+      `dist/sw.js precacheia versão(ões) GEO1 não publicada(s): ${list(otherGeo1)} ` +
+        `(o arquivo da release é \`${basename(GEO1.bin)}\`)`
+    );
+
+  if (!sw.includes(GEO1.cacheName))
+    failures.push(
+      `dist/sw.js não registra a rota \`${GEO1.cacheName}\` (a grade GEO1 ficaria sem fallback CacheFirst fora do precache)`
+    );
+
+  // A ponte HG25 não pode voltar ao install em NENHUMA versão: um `.bin` v2
+  // esquecido no precache teria passado pelo basename exato de v1.
+  const legacyPrecached = precache.filter((n) => LEGACY_HG25_BIN_RE.test(n));
+  if (legacyPrecached.length > 0)
+    failures.push(
+      `dist/sw.js precacheia HG25 antigo (${list(legacyPrecached)}); ` + `só o .geo1 publicado deve entrar no install`
     );
 
   // O EGM2008 (4,7 MB) tem rota própria; entrar no precache onera o install e o
@@ -284,32 +309,34 @@ if (!existsSync(swPath)) {
     failures.push(`dist/sw.js precacheia \`${EGM2008_BIN}\` (4,7 MB; deve ficar sob demanda na rota egm2008-grid)`);
 }
 
-// ------------------------------------------ integridade da grade HG25 em dist
+// ------------------------------------------ integridade da grade GEO1 em dist
 
-const hg25BinPath = join(distDir, HG25.bin);
-const hg25ManifestPath = join(distDir, HG25.manifest);
-let hg25Bytes = 0;
-if (!existsSync(hg25BinPath)) {
-  failures.push(`${HG25.bin} ausente em dist — a grade offline não foi copiada para o build`);
+const geo1BinPath = join(distDir, GEO1.bin);
+const geo1ManifestPath = join(distDir, GEO1.manifest);
+let geo1Bytes = 0;
+if (!existsSync(geo1BinPath)) {
+  failures.push(`${GEO1.bin} ausente em dist — a grade offline não foi copiada para o build`);
 } else {
-  hg25Bytes = statSync(hg25BinPath).size;
-  if (hg25Bytes > HG25.maxBytes)
-    failures.push(`${HG25.bin} tem ${mb(hg25Bytes)} (limite por arquivo ${mb(HG25.maxBytes)})`);
+  geo1Bytes = statSync(geo1BinPath).size;
+  if (geo1Bytes > GEO1.maxBytes)
+    failures.push(`${GEO1.bin} tem ${mb(geo1Bytes)} (limite por arquivo ${mb(GEO1.maxBytes)})`);
 
-  if (!existsSync(hg25ManifestPath)) {
-    failures.push(`${HG25.manifest} ausente em dist — não é possível conferir bytes/sha256 da grade`);
+  if (!existsSync(geo1ManifestPath)) {
+    failures.push(`${GEO1.manifest} ausente em dist — não é possível conferir bytes/sha256 da grade`);
   } else {
     let manifest;
     try {
-      manifest = JSON.parse(readFileSync(hg25ManifestPath, 'utf8'));
+      manifest = JSON.parse(readFileSync(geo1ManifestPath, 'utf8'));
     } catch {
-      failures.push(`${HG25.manifest} inválido (não é JSON)`);
+      failures.push(`${GEO1.manifest} inválido (não é JSON)`);
     }
     if (manifest) {
-      if (manifest.bytes !== hg25Bytes)
-        failures.push(`${HG25.bin}: ${hg25Bytes} B no dist ≠ ${manifest.bytes} B do manifesto`);
-      const sha256 = createHash('sha256').update(readFileSync(hg25BinPath)).digest('hex');
-      if (manifest.sha256 !== sha256) failures.push(`${HG25.bin}: sha256 ${sha256} ≠ ${manifest.sha256} do manifesto`);
+      if (manifest.bytes !== geo1Bytes)
+        failures.push(`${GEO1.bin}: ${geo1Bytes} B no dist ≠ ${manifest.bytes} B do manifesto`);
+      const sha256 = createHash('sha256').update(readFileSync(geo1BinPath)).digest('hex');
+      if (manifest.sha256 !== sha256) failures.push(`${GEO1.bin}: sha256 ${sha256} ≠ ${manifest.sha256} do manifesto`);
+      if (manifest.binaryId !== GEO1.binaryId)
+        failures.push(`${GEO1.manifest}: binaryId ${manifest.binaryId} ≠ ${GEO1.binaryId}`);
     }
   }
 }
@@ -357,12 +384,14 @@ if (precache.length > 0)
     `Precache (${precache.length} entradas, ${uniquePrecacheUrls.length} URLs únicas, ${mb(precacheBytes)} em disco, limite ${mb(LIMITS.precacheTotal)}): ${list(precache)}\n`
   );
 
-if (hg25Bytes > 0) {
-  const hg25Precached = precacheUrls.some((u) => u.replace(/^\//, '').split('?')[0] === HG25.bin);
+if (geo1Bytes > 0) {
+  const geo1Precached = precache.some((n) => GEO1_BIN_RE.test(n));
+  const legacyPrecached = precache.filter((n) => LEGACY_HG25_BIN_RE.test(n));
   console.log(
-    `Grade HG25: \`${HG25.bin}\` ${mb(hg25Bytes)} (teto ${mb(HG25.maxBytes)}), ` +
-      `precache=${hg25Precached ? 'sim' : 'NÃO'}, ` +
-      `rota=${swSource.includes(HG25.cacheName) ? 'sim' : 'NÃO'}, ` +
+    `Grade GEO1: \`${GEO1.bin}\` ${mb(geo1Bytes)} (teto ${mb(GEO1.maxBytes)}), ` +
+      `precache=${geo1Precached ? 'sim' : 'NÃO'}, ` +
+      `rota=${swSource.includes(GEO1.cacheName) ? 'sim' : 'NÃO'}, ` +
+      `HG25 antigo no precache=${legacyPrecached.length > 0 ? list(legacyPrecached) : 'não'}, ` +
       `\`${EGM2008_BIN}\` no precache=${precache.includes(EGM2008_BIN) ? 'SIM' : 'não'}\n`
   );
 }
