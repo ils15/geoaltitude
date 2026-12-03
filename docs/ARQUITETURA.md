@@ -234,9 +234,12 @@ O grupo `preload-helper` em `vite.config.ts` existe por causa dessa última clas
 | `sw.js`, `registerSW.js`   | Service worker gerado pelo Workbox e registro                               |
 | `manifest.webmanifest`     | Manifesto PWA                                                               |
 | `version.json`             | `{ version, commit?, builtAt }` emitido após o build; não entra no precache |
+| `novidades.html`           | Página pública gerada do `CHANGELOG.md`; servida, fora do precache          |
 | `geoid/egm2008-10.bin`     | Grade EGM2008 copiada de `public/`; baixada sob demanda                     |
 
 `version.json` é escrito pelo plugin `versionManifest` no `closeBundle`, depois do build e do PWA. Por não ser asset do bundle, não entra no precache nem no orçamento — é intencional: sua leitura precisa refletir o deploy, não um cache antigo.
+
+`novidades.html` é gerado por `scripts/build-changelog-page.mjs` no `closeBundle`: o Markdown do CHANGELOG é escapado e convertido em HTML estático, com a versão atual no rodapé. O `globIgnores` do Workbox mantém a página fora do precache de propósito (servida sob demanda).
 
 ## 8. Privacidade: o que sai do navegador
 

@@ -19,7 +19,9 @@
  *   f) o entry importar estaticamente `./jspdf-…`, `./xlsx-…` ou `./report-…`;
  *   g) algum import estático do entry não estiver no precache de `dist/sw.js`;
  *   h) `dist/sw.js` não precachear o EGM96/entry/preload-helper/report, ou precachear
- *      jspdf/xlsx (efeito colateral de mexer no `globIgnores`).
+ *      jspdf/xlsx (efeito colateral de mexer no `globIgnores`);
+ *   i) `dist/novidades.html` não existir, não citar a versão do package.json,
+ *      contiver `[Unreleased]` ou `<script>` inline (precache não é exigido).
  *
  * Uso: node scripts/check-bundle.mjs [--dir=dist]
  */
@@ -133,6 +135,28 @@ if (!existsSync(htmlPath)) {
         `dist/index.html faz modulepreload do chunk \`${label}\` (chunk fora do precache: app não abre offline)`
       );
   }
+}
+
+// ------------------------------------------- página pública de novidades
+
+const novidadesPath = join(distDir, 'novidades.html');
+if (!existsSync(novidadesPath)) {
+  failures.push('dist/novidades.html ausente — o build não gerou a página de novidades');
+} else {
+  const novidades = readFileSync(novidadesPath, 'utf8');
+  let pkgVersion;
+  try {
+    pkgVersion = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
+  } catch {
+    failures.push('package.json inválido — não foi possível conferir a versão da página de novidades');
+  }
+
+  if (pkgVersion && !novidades.includes(pkgVersion))
+    failures.push(`dist/novidades.html não contém a versão atual (${pkgVersion})`);
+  if (novidades.includes('[Unreleased]'))
+    failures.push('dist/novidades.html contém o placeholder [Unreleased] (o CHANGELOG ainda não foi fechado)');
+  if (/<script\b/i.test(novidades))
+    failures.push('dist/novidades.html contém <script> inline (a página gerada deve ser 100% estática)');
 }
 
 /**

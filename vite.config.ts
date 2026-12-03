@@ -1,5 +1,6 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import path from 'path';
 import type { Plugin } from 'vite';
@@ -36,6 +37,39 @@ function versionManifest(): Plugin {
       };
       if (process.env.GITHUB_SHA) manifest.commit = process.env.GITHUB_SHA;
       writeFileSync(path.join(outDir, 'version.json'), `${JSON.stringify(manifest, null, 2)}\n`);
+    },
+  };
+}
+
+/**
+ * Emite `dist/novidades.html` a partir do `CHANGELOG.md` no fim do build.
+ *
+ * O gerador roda como processo Node (`scripts/build-changelog-page.mjs`) para
+ * manter o config do Vite sem importar um `.mjs` sem tipos. O `globIgnores` do
+ * Workbox mantém a página fora do precache; ela continua servida estaticamente
+ * pelo `vite preview`/GitHub Pages. O `base` resolvido alimenta o link "voltar"
+ * (`/geoaltitude/` no Pages).
+ */
+function changelogPage(): Plugin {
+  let outDir = path.resolve(import.meta.dirname, 'dist');
+  let base = './';
+  return {
+    name: 'emit-changelog-page',
+    apply: 'build',
+    configResolved(config) {
+      outDir = path.resolve(config.root, config.build.outDir);
+      base = config.base;
+    },
+    closeBundle() {
+      execFileSync(
+        process.execPath,
+        [
+          path.resolve(import.meta.dirname, 'scripts/build-changelog-page.mjs'),
+          `--out=${path.join(outDir, 'novidades.html')}`,
+          `--base=${base}`,
+        ],
+        { stdio: 'inherit' }
+      );
     },
   };
 }
@@ -112,7 +146,7 @@ export default defineConfig(() => {
           // offline). Tirá-los do install economiza esse download para todo visitante.
           // Até o primeiro uso, exportar offline falha; depois disso os chunks entram em
           // `export-chunks` (CacheFirst, ver `runtimeCaching`) e passam a funcionar.
-          globIgnores: ['**/xlsx-*.js', '**/jspdf-*.js'],
+          globIgnores: ['**/xlsx-*.js', '**/jspdf-*.js', '**/novidades.html'],
           cleanupOutdatedCaches: true,
           // Só o chunk do EGM96 (grade global NGA, ~2,7 MB) precisa passar do limite
           // padrão de 2 MiB do Workbox. 4 MiB mantém folga sem esconder um chunk
@@ -158,6 +192,7 @@ export default defineConfig(() => {
       }),
       // Por último: o `closeBundle` roda depois do build/PWA e o `dist/` já existe.
       versionManifest(),
+      changelogPage(),
     ],
     resolve: {
       alias: [

@@ -73,6 +73,7 @@ docs/             arquitetura, release, dependências e ADRs
 - [`docs/RELEASE.md`](docs/RELEASE.md) — SemVer, workflows, runbook de release e rollback.
 - [`docs/DEPENDENCIAS.md`](docs/DEPENDENCIAS.md) — políticas de versão, restrições e auditoria.
 - [`CHANGELOG.md`](CHANGELOG.md) — o que mudou em cada versão.
+- Página **Novidades** — `dist/novidades.html`, gerada do `CHANGELOG.md` no build; não é conteúdo versionado.
 - [`ROADMAP.md`](ROADMAP.md) — fases concluídas e próximo épico.
 
 ## Licença

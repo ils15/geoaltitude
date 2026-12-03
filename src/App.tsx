@@ -540,6 +540,14 @@ export default function App() {
               >
                 v{__APP_VERSION__}
               </span>
+              <a
+                href={`${import.meta.env.BASE_URL}novidades.html`}
+                title="Novidades e histórico de versões"
+                aria-label="Novidades — histórico de versões"
+                className="font-sans hover:text-ibge-blue dark:hover:text-ibge-light-blue transition-colors"
+              >
+                Novidades
+              </a>
               <span>H = h − N</span>
             </p>
           </div>
