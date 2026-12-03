@@ -2,6 +2,9 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './tests/e2e',
+  // `novidades.spec.ts` roda contra o BUILD (`playwright.preview.config.ts`):
+  // em `vite dev` não há service worker, então aqui ele daria falso verde.
+  testIgnore: '**/novidades.spec.ts',
   timeout: 60_000,
   retries: 0,
   workers: 1,

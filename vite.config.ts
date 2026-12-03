@@ -140,12 +140,25 @@ export default defineConfig(() => {
         },
         workbox: {
           navigateFallback: 'index.html',
+          // A denylist é o que impede `novidades.html` de cair no fallback do SPA.
+          // Sem ela o `NavigationRoute` casa QUALQUER navegação same-origin e devolve
+          // `index.html`: o usuário clica em "Novidades" e o app reabre por cima da
+          // URL correta (bug real em produção, invisível no `curl` e no `npm run dev`,
+          // onde não há service worker no controle). O `(?:[?#]|$)` cobre
+          // `novidades.html?utm=…`, que também é navegação e não pode virar casca do SPA.
+          navigateFallbackDenylist: [/\/novidades\.html(?:[?#]|$)/],
           globPatterns: ['**/*.{js,css,html,svg,woff2}'],
           // Exportações sob demanda (Excel/PDF) ficam FORA do precache: juntos os dois
           // chunks somam ~1,24 MB e não fazem parte do uso central (conversão + mapa
           // offline). Tirá-los do install economiza esse download para todo visitante.
           // Até o primeiro uso, exportar offline falha; depois disso os chunks entram em
           // `export-chunks` (CacheFirst, ver `runtimeCaching`) e passam a funcionar.
+          //
+          // `novidades.html`: fica fora do precache **e** fora do navigateFallback, com
+          // rota própria. Ela é gerada no `closeBundle`, depois do manifest do Workbox —
+          // precacheá-la exigiria reordenar os plugins (e revisão estável) por ~12 KB no
+          // install de todo visitante. Em vez disso, a rota `novidades-page` abaixo a
+          // cacheia na primeira visita real e a serve offline depois.
           globIgnores: ['**/xlsx-*.js', '**/jspdf-*.js', '**/novidades.html'],
           cleanupOutdatedCaches: true,
           // Só o chunk do EGM96 (grade global NGA, ~2,7 MB) precisa passar do limite
@@ -153,6 +166,21 @@ export default defineConfig(() => {
           // inesperadamente grande.
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
           runtimeCaching: [
+            {
+              // Página de novidades: NÃO está no precache (ver `globIgnores`) e NÃO pode
+              // cair no `navigateFallback` (ver `navigateFallbackDenylist`). Esta rota é
+              // o único caminho pelo qual ela é cacheada — na 1ª visita real, que também
+              // é a única forma de abri-la offline depois. NetworkFirst porque o arquivo
+              // não tem hash no nome: um visitante recorrente precisa ver as notas do
+              // release atual, não as do deploy anterior; offline cai no cache.
+              urlPattern: /\/novidades\.html(?:[?#]|$)/,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'novidades-page',
+                networkTimeoutSeconds: 3,
+                expiration: { maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              },
+            },
             {
               // Chunks de export (Excel/PDF). `xlsx`/`jspdf` ficam fora do precache
               // (`globIgnores`) e esta rota os guarda por 1 ano a partir do 1º uso.

@@ -41,6 +41,10 @@ jobs:
       - run: npm run build -- --base=/geoaltitude/
       - name: Bundle budget + invariantes offline
         run: npm run check:bundle
+      - name: Instalar Chromium do Playwright
+        run: npx playwright install --with-deps chromium
+      - name: E2E de navegação offline (build + preview)
+        run: npm run test:e2e:preview
       - id: ref
         run: echo "is_main=${{ github.ref == 'refs/heads/main' }}" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v3

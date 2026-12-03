@@ -21,7 +21,12 @@
  *   h) `dist/sw.js` não precachear o EGM96/entry/preload-helper/report, ou precachear
  *      jspdf/xlsx (efeito colateral de mexer no `globIgnores`);
  *   i) `dist/novidades.html` não existir, não citar a versão do package.json,
- *      contiver `[Unreleased]` ou `<script>` inline (precache não é exigido).
+ *      contiver `[Unreleased]` ou `<script>` inline (precache não é exigido);
+ *   j) `dist/sw.js` deixar o `NavigationRoute` capturar `novidades.html` (falta a
+ *      denylist) ou não registrar a rota `novidades-page` — nesse caso clicar em
+ *      "Novidades" fora do precache devolve a casca do SPA e o app reabre;
+ *   k) `dist/sw.js` precachear `novidades.html` (é gerada depois do manifest do
+ *      Workbox; precacheá-la custaria o install para todos e revisão instável).
  *
  * Uso: node scripts/check-bundle.mjs [--dir=dist]
  */
@@ -203,6 +208,32 @@ if (!existsSync(swPath)) {
   }
   if (!precache.includes('index.html'))
     failures.push('dist/sw.js não precacheia index.html (abertura offline quebrada)');
+
+  /**
+   * O fallback de navegação do SPA só pode valer para rotas que ELE deve servir.
+   * O trecho inspecionado vai do `NavigationRoute(` até o `]})` que fecha as opções
+   * (`{denylist:[…]}`) — curto o bastante para não herdar o texto da rota
+   * `novidades-page` logo depois, que mascararia a denylist ausente.
+   */
+  const navHandler = /createHandlerBoundToURL\(\s*["'][^"']*index\.html["']\s*\)/.exec(sw);
+  if (!navHandler) {
+    failures.push('dist/sw.js sem NavigationRoute para index.html (fallback de navegação ausente)');
+  } else {
+    const navStart = sw.lastIndexOf('NavigationRoute(', navHandler.index);
+    const navEnd = sw.indexOf(']})', navHandler.index);
+    const navRoute = navStart === -1 ? '' : sw.slice(navStart, navEnd === -1 ? navHandler.index + 200 : navEnd + 3);
+
+    if (!/denylist:\[/.test(navRoute) || !/novidades/.test(navRoute))
+      failures.push(
+        'dist/sw.js: NavigationRoute de index.html sem denylist para novidades.html — clicar em "Novidades" devolveria a casca do SPA (o app reabre)'
+      );
+  }
+
+  if (!sw.includes('novidades-page'))
+    failures.push('dist/sw.js não registra a rota `novidades-page` (a página de novidades ficaria sem cache/offline)');
+
+  if (precache.includes('novidades.html'))
+    failures.push('dist/sw.js precacheia novidades.html (deve ficar fora do install — ver globIgnores)');
 
   for (const imported of entryImports) {
     if (!precache.includes(imported))
