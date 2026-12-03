@@ -43,6 +43,12 @@ export interface GeoidLicense {
 /** Entrada viável (embarcada, candidata ou em observação). */
 export interface GeoidCatalogEntry {
   id: string;
+  /**
+   * Id curto gravado no descritor GEO1 (`char[16]`: ≤15 bytes ASCII + NUL).
+   * É a chave estável do binário, não o nome de exibição; nomes oficiais mais
+   * longos ficam em `name`/`title` e na string table. Único no catálogo.
+   */
+  binaryId: string;
   name: string;
   provider: string;
   quantity: GeoidQuantity;
@@ -81,6 +87,8 @@ export type AnyGeoidEntry = GeoidCatalogEntry | RejectedGeoidEntry;
 
 export type GeoidViolationCode =
   | 'duplicate-id'
+  | 'duplicate-binary-id'
+  | 'binary-id-invalid'
   | 'shipped-unverified-without-action'
   | 'license-url-not-https'
   | 'rejected-missing-reason'
@@ -102,6 +110,7 @@ const IBGE_HGEOHNOR2025_URL =
 export const GEOID_CATALOG = [
   {
     id: 'ibge-hgeohnor2025',
+    binaryId: 'hgeohnor2025',
     name: 'hgeoHNOR2025',
     provider: 'IBGE — Instituto Brasileiro de Geografia e Estatística',
     quantity: 'ζ',
@@ -129,6 +138,7 @@ export const GEOID_CATALOG = [
   },
   {
     id: 'egm2008',
+    binaryId: 'egm2008',
     name: 'EGM2008',
     provider: 'NGA — National Geospatial-Intelligence Agency (EUA)',
     quantity: 'N',
@@ -154,6 +164,7 @@ export const GEOID_CATALOG = [
   },
   {
     id: 'ga-ausgeoid2020',
+    binaryId: 'ausgeoid2020',
     name: 'AUSGeoid2020',
     provider: 'Geoscience Australia',
     quantity: 'ζ',
@@ -178,6 +189,7 @@ export const GEOID_CATALOG = [
   },
   {
     id: 'nrcan-cgg2013a',
+    binaryId: 'cgg2013a',
     name: 'CGG2013a',
     provider: 'Natural Resources Canada (NRCan)',
     quantity: 'N',
@@ -200,6 +212,7 @@ export const GEOID_CATALOG = [
   },
   {
     id: 'ngs-geoid18',
+    binaryId: 'geoid18',
     name: 'GEOID18',
     provider: 'NOAA / National Geodetic Survey (NGS)',
     quantity: 'N',
@@ -222,6 +235,7 @@ export const GEOID_CATALOG = [
   },
   {
     id: 'linz-nzgeoid2016',
+    binaryId: 'nzgeoid2016',
     name: 'NZGeoid2016',
     provider: 'Toitū Te Whenua — Land Information New Zealand (LINZ)',
     quantity: 'ζ',
@@ -244,6 +258,7 @@ export const GEOID_CATALOG = [
   },
   {
     id: 'ngs-napgd2022',
+    binaryId: 'napgd2022',
     name: 'GEOID2022 (NAPGD2022)',
     provider: 'NOAA / National Geodetic Survey (NGS)',
     quantity: 'N',
@@ -348,6 +363,7 @@ function isBlank(value: string | undefined): boolean {
 export function findCatalogViolations(entries: readonly AnyGeoidEntry[]): GeoidCatalogViolation[] {
   const violations: GeoidCatalogViolation[] = [];
   const seen = new Set<string>();
+  const seenBinaryIds = new Set<string>();
 
   for (const entry of entries) {
     if (seen.has(entry.id)) {
@@ -389,6 +405,23 @@ export function findCatalogViolations(entries: readonly AnyGeoidEntry[]): GeoidC
         code: 'license-url-not-https',
         message: `license.url não é https:// (${entry.license.url})`,
       });
+    }
+
+    const binaryId = entry.binaryId;
+    if (typeof binaryId !== 'string' || !/^[ -~]{1,15}$/.test(binaryId)) {
+      violations.push({
+        id: entry.id,
+        code: 'binary-id-invalid',
+        message: `binaryId "${String(binaryId)}" deve ter 1..15 bytes ASCII imprimíveis (char[16])`,
+      });
+    } else if (seenBinaryIds.has(binaryId)) {
+      violations.push({
+        id: entry.id,
+        code: 'duplicate-binary-id',
+        message: `binaryId "${binaryId}" aparece mais de uma vez no catálogo`,
+      });
+    } else {
+      seenBinaryIds.add(binaryId);
     }
 
     if (isBlank(entry.quantity)) {

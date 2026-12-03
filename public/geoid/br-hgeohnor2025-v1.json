@@ -1,0 +1,64 @@
+{
+  "format": "GEO1",
+  "formatVersion": 1,
+  "arquivo": "br-hgeohnor2025-v1.geo1",
+  "bytes": 1349240,
+  "sha256": "762fa057b7dfa884268141da97cde9218a832cb3fa1bdbb775f359a7f1274be4",
+  "binaryId": "hgeohnor2025",
+  "gradeVersao": "2025-v1",
+  "modelo": {
+    "id": "hgeohnor2025",
+    "idCompleto": "ibge-hgeohnor2025",
+    "title": "hgeoHNOR2025",
+    "provider": "IBGE — Instituto Brasileiro de Geografia e Estatística",
+    "licenseId": "CUSTOM",
+    "licenseText": "Todos os arquivos aqui disponíveis são públicos",
+    "datum": "REALT-2018",
+    "region": "Brasil",
+    "heightType": "NORMAL",
+    "quantity": "ZETA",
+    "kernel": "SPLINE_GLOBAL",
+    "modelDate": 20261130,
+    "retrievedAt": 20261203
+  },
+  "dims": {
+    "models": 1,
+    "gridCount": 2,
+    "nodes": 263088,
+    "grids": [
+      {
+        "id": "SANT",
+        "modelo": "hgeoHNOR2025_SANTANA",
+        "width": 96,
+        "height": 96,
+        "nodes": 9216,
+        "nosValidos": 3130
+      },
+      {
+        "id": "IMBI",
+        "modelo": "hgeoHNOR2025_IMBITUBA",
+        "width": 516,
+        "height": 492,
+        "nodes": 253872,
+        "nosValidos": 101760
+      }
+    ]
+  },
+  "datas": {
+    "modeloData": "2026-11-30",
+    "sondagemEm": "2026-12-03T12:02:40.123Z",
+    "geradoEm": "2026-12-03T12:12:36.636Z"
+  },
+  "fontes": {
+    "origem": {
+      "arquivo": "hgeohnor2025-v1.bin",
+      "bytes": 1349568,
+      "sha256": "30890a6c2a527cf53dadf8e7b93fc1edba517e39e4437c34c39ada374abe73de"
+    },
+    "manifesto": "hgeohnor2025-v1.json",
+    "license": {
+      "id": "CUSTOM",
+      "text": "Todos os arquivos aqui disponíveis são públicos"
+    }
+  }
+}

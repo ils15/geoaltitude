@@ -3,18 +3,22 @@
 /**
  * Build/gate dos artefatos geoidais multimodelo (GEO1).
  *
- * Esta é a fatia S3: o writer `scripts/geoid/format.mjs` e os gates que não
- * dependem de rede. Os subcomandos de construção de artefato real (`--build`)
- * entram nas fatias S4/S6.
+ * Fatia S3: writer `scripts/geoid/format.mjs` e os gates que não dependem de
+ * rede. Fatia S4: primeiro adapter real (`--build br`) e a prova de
+ * equivalência bit a bit contra o HG25 publicado (`--check-equivalence br`).
+ * Fatia S5: `--build br --write` publica o `.geo1` + manifesto e regenera o
+ * info TypeScript lido pelo app.
  *
  * Uso:
  *   node scripts/build-geoid-grid.mjs --list
  *   node scripts/build-geoid-grid.mjs --roundtrip
  *   node scripts/build-geoid-grid.mjs --check
+ *   node scripts/build-geoid-grid.mjs --build br [--write]
+ *   node scripts/build-geoid-grid.mjs --check-equivalence br
  *   node scripts/build-geoid-grid.mjs --help
  */
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -26,9 +30,23 @@ import {
   readGeo1,
   sha256Hex,
 } from './geoid/format.mjs';
+import {
+  BR_MODEL_FULL_ID,
+  BR_MODEL_ID,
+  BR_SOURCE_BIN,
+  BR_SOURCE_MANIFEST,
+  buildBrazilGeo1,
+  compareFixtures,
+  compareMetadata,
+  compareNodes,
+  hasDifferences,
+} from './geoid/brazil.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GEOID_DIR = join(ROOT, 'public/geoid');
+const BR_GEO1_FILE = join(GEOID_DIR, 'br-hgeohnor2025-v1.geo1');
+const BR_GEO1_MANIFEST = join(GEOID_DIR, 'br-hgeohnor2025-v1.json');
+const BR_GRID_INFO_TS = join(ROOT, 'src/lib/hgeohnor2025GridInfo.ts');
 const F32_NODES = 20;
 const I16_NODES = 12;
 
@@ -46,8 +64,16 @@ function usage() {
       Roda os invariantes do writer e valida todo *.geo1.bin publicado contra o
       manifesto JSON ao lado. Sem artefatos GEO1 ainda, valida só o contrato.
 
-  node scripts/build-geoid-grid.mjs --build <id>
-      Reservado para S4/S6 (busca/recorte/gravação do modelo). Ainda não implementado.
+  node scripts/build-geoid-grid.mjs --build <id> [--write]
+      Constrói o artefato GEO1 do modelo e imprime bytes/sha256. Sem --write fica
+      em memória; com --write publica o .geo1 + manifesto em public/geoid/ e
+      regenera src/lib/hgeohnor2025GridInfo.ts. Hoje só br (hgeoHNOR2025,
+      a partir do HG25 publicado).
+
+  node scripts/build-geoid-grid.mjs --check-equivalence <id>
+      Compara o binário de origem com o GEO1 gerado: nós (ζ/σ/máscara),
+      metadados e os 127 fixtures de paridade. Exit 1 se qualquer contador ≠ 0.
+      Hoje só br.
 
   node scripts/build-geoid-grid.mjs --help
       Esta ajuda.`);
@@ -247,7 +273,7 @@ function runSelfCheck() {
 }
 
 function describeManifest(file) {
-  const manifestPath = join(GEOID_DIR, file.replace(/\.bin$/, '.json'));
+  const manifestPath = join(GEOID_DIR, file.replace(/\.(?:geo1|bin)$/, '.json'));
   if (!existsSync(manifestPath)) return 'sem manifesto';
   try {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
@@ -258,7 +284,7 @@ function describeManifest(file) {
 }
 
 function verifyManifest(file, buffer) {
-  const manifestPath = join(GEOID_DIR, file.replace(/\.bin$/, '.json'));
+  const manifestPath = join(GEOID_DIR, file.replace(/\.(?:geo1|bin)$/, '.json'));
   assert(existsSync(manifestPath), `${file}: manifesto ${manifestPath} ausente`);
   const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
   assert(manifest.bytes === buffer.byteLength, `${file}: manifesto bytes=${manifest.bytes}`);
@@ -273,7 +299,7 @@ function commandList() {
     return;
   }
   const files = readdirSync(GEOID_DIR)
-    .filter((file) => file.endsWith('.bin'))
+    .filter((file) => file.endsWith('.bin') || file.endsWith('.geo1'))
     .sort();
   console.log(`public/geoid — ${files.length} binário(s)`);
   for (const file of files) {
@@ -322,10 +348,10 @@ function commandCheck() {
   }
 
   const artifacts = readdirSync(GEOID_DIR)
-    .filter((file) => file.endsWith('.geo1.bin'))
+    .filter((file) => file.endsWith('.geo1') || file.endsWith('.geo1.bin'))
     .sort();
   if (artifacts.length === 0) {
-    console.log('  artefatos: nenhum *.geo1.bin em public/geoid (S4/S6 ainda não publicaram)');
+    console.log('  artefatos: nenhum *.geo1 em public/geoid');
     console.log('GEO1 check: OK');
     return;
   }
@@ -342,23 +368,293 @@ function commandCheck() {
   console.log('GEO1 check: OK');
 }
 
-function commandBuild(id) {
+function unsupportedModel(id) {
+  console.error(`Modelo "${id}" não suportado. Adapters desta fatia: br.`);
+  process.exitCode = 2;
+}
+
+/** Escapa um texto para literal TS de aspas simples (o arquivo passa pelo Prettier). */
+function tsString(value) {
+  return `'${String(value).replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
+}
+
+function buildBrazilManifest(result, sourceManifest) {
+  const model = result.parsed.models[0];
+  const grids = result.parsed.grids.map((grid) => {
+    const source = sourceManifest.grids.find((item) => item.id === grid.id);
+    return {
+      id: grid.id,
+      modelo: source?.modelo ?? model.id,
+      width: grid.width,
+      height: grid.height,
+      nodes: grid.nodes,
+      nosValidos: source?.nosValidos ?? null,
+    };
+  });
+
+  return {
+    format: 'GEO1',
+    formatVersion: result.parsed.formatVersion,
+    arquivo: 'br-hgeohnor2025-v1.geo1',
+    bytes: result.bytes,
+    sha256: result.sha256,
+    binaryId: model.id,
+    gradeVersao: sourceManifest.gradeVersao,
+    modelo: {
+      id: model.id,
+      idCompleto: BR_MODEL_FULL_ID,
+      title: model.title,
+      provider: model.provider,
+      licenseId: model.licenseId,
+      licenseText: model.licenseText,
+      datum: model.datum,
+      region: model.region,
+      heightType: model.heightType,
+      quantity: model.quantity,
+      kernel: model.kernel,
+      modelDate: model.modelDate,
+      retrievedAt: model.retrievedAt,
+    },
+    dims: {
+      models: result.parsed.modelCount,
+      gridCount: result.parsed.gridCount,
+      nodes: result.totalNodes,
+      grids,
+    },
+    datas: {
+      modeloData: sourceManifest.modeloData,
+      sondagemEm: sourceManifest.sondagemEm,
+      geradoEm: sourceManifest.geradoEm ?? null,
+    },
+    fontes: {
+      origem: {
+        arquivo: 'hgeohnor2025-v1.bin',
+        bytes: result.source.bytes,
+        sha256: result.source.sha256,
+      },
+      manifesto: 'hgeohnor2025-v1.json',
+      license: {
+        id: model.licenseId,
+        text: model.licenseText,
+      },
+    },
+  };
+}
+
+function renderGridInfo(result, sourceManifest, manifest) {
+  const grids = manifest.dims.grids
+    .map(
+      (grid) =>
+        `    { id: ${tsString(grid.id)}, modelo: ${tsString(grid.modelo)}, width: ${grid.width}, ` +
+        `height: ${grid.height}, nosValidos: ${grid.nosValidos ?? 0} },`
+    )
+    .join('\n');
+
+  return `/**
+ * hgeoHNOR2025 — metadados da grade offline GEO1 (gerado, não editar à mão).
+ *
+ * Produzido por \`node scripts/build-geoid-grid.mjs --build br --write\` a partir
+ * do HG25 publicado (\`public/geoid/hgeohnor2025-v1.bin\`) e do manifesto sondado.
+ * \`url\` é relativo à base do app (mesma convenção de \`geoid/egm2008-10.bin\`),
+ * para funcionar na raiz e em subcaminho de GitHub Pages.
+ *
+ * \`legacy\` mantém o HG25 legível por uma release: se o \`.geo1\` falhar, o
+ * carregador tenta o \`.bin\` e o lê pelo sniff do \`parseGeo1Grid\`.
+ */
+export const HGEOHNOR2025_GRID_INFO = {
+  gradeVersao: ${tsString(sourceManifest.gradeVersao)},
+  url: ${tsString('geoid/br-hgeohnor2025-v1.geo1')},
+  bytes: ${manifest.bytes},
+  sha256: ${tsString(manifest.sha256)},
+  binaryId: ${tsString(manifest.binaryId)},
+  modeloData: ${tsString(sourceManifest.modeloData)},
+  sondagemEm: ${tsString(sourceManifest.sondagemEm)},
+  reqmCm: ${sourceManifest.reqmCm ?? 0},
+  estacoes: ${sourceManifest.estacoes ?? 0},
+  legacy: {
+    url: ${tsString('geoid/hgeohnor2025-v1.bin')},
+    bytes: ${sourceManifest.bytes},
+    sha256: ${tsString(sourceManifest.sha256)},
+    gradeVersao: ${tsString(sourceManifest.gradeVersao)},
+  },
+  grids: [
+${grids}
+  ],
+} as const;
+
+export type HgeoHnor2025GridInfo = typeof HGEOHNOR2025_GRID_INFO;
+`;
+}
+
+function writeBrazilArtifacts(result) {
+  const sourceManifest = JSON.parse(readFileSync(BR_SOURCE_MANIFEST, 'utf8'));
+  const manifest = buildBrazilManifest(result, sourceManifest);
+  writeFileSync(BR_GEO1_FILE, result.buffer);
+  writeFileSync(BR_GEO1_MANIFEST, `${JSON.stringify(manifest, null, 2)}\n`);
+  writeFileSync(BR_GRID_INFO_TS, renderGridInfo(result, sourceManifest, manifest));
+  return manifest;
+}
+
+function commandBuild(id, write) {
   if (!id) {
     console.error('--build exige um <id> de modelo.');
     process.exitCode = 2;
     return;
   }
-  console.error(`--build ${id}: implementação prevista para S4/S6 (busca, recorte e gravação).`);
-  process.exitCode = 2;
+  if (id !== 'br') {
+    unsupportedModel(id);
+    return;
+  }
+
+  const result = buildBrazilGeo1();
+  const grids = result.expected.grids
+    .map((grid) => `${grid.id} ${grid.width}×${grid.height} (${grid.nodes} nós)`)
+    .join(', ');
+
+  console.log('GEO1 build br');
+  console.log(
+    `  fonte:      ${BR_SOURCE_BIN.replace(ROOT, '')} — ${result.source.bytes} B, sha256 ${result.source.sha256}`
+  );
+  console.log(
+    write
+      ? `  destino:    ${BR_GEO1_FILE.replace(ROOT, '')} + ${BR_GEO1_MANIFEST.replace(ROOT, '')} + ` +
+          `${BR_GRID_INFO_TS.replace(ROOT, '')}`
+      : '  destino:    memória (use --write para publicar em public/ e atualizar o info)'
+  );
+  console.log(`  modelo:     ${BR_MODEL_ID} (string table: ${BR_MODEL_FULL_ID})`);
+  console.log(
+    `  metadados:  modelDate ${result.expected.modelDate}, retrievedAt ${result.expected.retrievedAt}, ` +
+      `versão ${result.expected.version}`
+  );
+  console.log(`  grades:     ${grids} — ${result.totalNodes} nós`);
+  console.log(`  bytes:      ${result.bytes}`);
+  console.log(`  sha256:     ${result.sha256}`);
+  if (write) {
+    const manifest = writeBrazilArtifacts(result);
+    console.log(
+      `  manifesto:  ${manifest.arquivo} · binaryId ${manifest.binaryId} · ${manifest.dims.grids.length} grade(s)`
+    );
+  }
+  console.log('GEO1 build br: OK');
 }
 
-const args = process.argv.slice(2);
-const command = args[0];
+/**
+ * Carrega os leitores TypeScript do app via SSR do Vite.
+ *
+ * O Node não resolve os imports sem extensão de `src/lib/*.ts` (os scripts são
+ * `.mjs` e o app usa `moduleResolution: bundler`). O Vite já é dependência de
+ * desenvolvimento; `ssrLoadModule` compila os módulos em memória e evita
+ * duplicar a aritmética de amostragem no script.
+ */
+async function loadAppReaders() {
+  const { createServer } = await import('vite');
+  const server = await createServer({
+    root: ROOT,
+    configFile: false,
+    appType: 'custom',
+    logLevel: 'silent',
+    server: { middlewareMode: true },
+    optimizeDeps: { noDiscovery: true, include: [] },
+  });
+  try {
+    return {
+      legacy: await server.ssrLoadModule('/src/lib/hgeohnor2025Grid.ts'),
+      geo1: await server.ssrLoadModule('/src/lib/geo1Grid.ts'),
+      close: () => server.close(),
+    };
+  } catch (error) {
+    await server.close();
+    throw error;
+  }
+}
 
-if (!command || command === '--help' || command === '-h') {
-  usage();
-  process.exitCode = 0;
-} else {
+function toArrayBuffer(buffer) {
+  return buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
+}
+
+function printDiffs(label, diffs) {
+  if (diffs.length === 0) return;
+  console.log(`  ${label} — até 5 diferenças (de ${diffs.length}):`);
+  for (const diff of diffs.slice(0, 5)) {
+    console.log(`    ${typeof diff === 'string' ? diff : JSON.stringify(diff)}`);
+  }
+}
+
+async function commandCheckEquivalence(id) {
+  if (!id) {
+    console.error('--check-equivalence exige um <id> de modelo.');
+    process.exitCode = 2;
+    return;
+  }
+  if (id !== 'br') {
+    unsupportedModel(id);
+    return;
+  }
+
+  const result = buildBrazilGeo1();
+  const nodes = compareNodes(result.source, result.parsed);
+  const metadata = compareMetadata(result.source, result.parsed, result.expected);
+
+  const fixturesPath = join(ROOT, 'src/lib/__tests__/fixtures/hgeohnor2025-parity.json');
+  const fixtures = JSON.parse(readFileSync(fixturesPath, 'utf8'));
+
+  const readers = await loadAppReaders();
+  let fixturesReport;
+  try {
+    const legacy = readers.legacy.parseHgeohnorGrid(result.source.buffer);
+    const geo1 = readers.geo1.parseGeo1Grid(toArrayBuffer(result.buffer));
+    fixturesReport = compareFixtures(fixtures.amostras, legacy, geo1);
+  } finally {
+    await readers.close();
+  }
+
+  const report = { nodes, metadata, fixtures: fixturesReport };
+  const gridSummary = nodes.perGrid.map((grid) => `${grid.grid}: ${grid.nodes}`).join(', ');
+
+  console.log('GEO1 check-equivalence br');
+  console.log(
+    `  fonte:      ${result.source.bytes} B, sha256 ${result.source.sha256}` +
+      ` (${result.source.grids.map((grid) => grid.id).join(', ')})`
+  );
+  console.log(`  GEO1:       ${result.bytes} B, sha256 ${result.sha256}`);
+  console.log(
+    `  nós:        ${nodes.checked} comparados (${gridSummary}) — ` +
+      `ζ ${nodes.zetaDiffs}, σ ${nodes.sigmaDiffs}, máscara ${nodes.maskDiffs}`
+  );
+  console.log(`  metadados:  ${metadata.checked} conferidos — ${metadata.diffs.length} diferenças`);
+  console.log(
+    `  fixtures:   ${fixturesReport.checked} comparados (${fixturesReport.fora} fora_grid) — ` +
+      `ζ ${fixturesReport.valueDiffs}, σ ${fixturesReport.sigmaDiffs}, ` +
+      `grade ${fixturesReport.gridDiffs}, cobertura ${fixturesReport.coverageDiffs}`
+  );
+  if (fixturesReport.valueDiffs > 0) {
+    console.log(
+      `  fixtures:   ζ f32 idêntico em ${fixturesReport.float32Equal}/${fixturesReport.checked - fixturesReport.fora}; ` +
+        `máx Δ f64 ${fixturesReport.maxValueDelta.toExponential(3)} m — REGRESSÃO (esperado Δ = 0)`
+    );
+  }
+
+  if (hasDifferences(report)) {
+    printDiffs('nós', nodes.firstDiffs);
+    printDiffs('metadados', metadata.diffs);
+    printDiffs('fixtures', fixturesReport.diffs);
+    console.error('GEO1 check-equivalence: FALHOU');
+    process.exitCode = 1;
+    return;
+  }
+  console.log('GEO1 check-equivalence: OK');
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const command = args[0];
+
+  if (!command || command === '--help' || command === '-h') {
+    usage();
+    process.exitCode = 0;
+    return;
+  }
+
   try {
     switch (command) {
       case '--list':
@@ -371,7 +667,10 @@ if (!command || command === '--help' || command === '-h') {
         commandCheck();
         break;
       case '--build':
-        commandBuild(args[1]);
+        commandBuild(args[1], args.includes('--write'));
+        break;
+      case '--check-equivalence':
+        await commandCheckEquivalence(args[1]);
         break;
       default:
         console.error(`Comando desconhecido: ${command}\n`);
@@ -383,3 +682,5 @@ if (!command || command === '--help' || command === '-h') {
     process.exitCode = 1;
   }
 }
+
+await main();

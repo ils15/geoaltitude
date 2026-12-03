@@ -32,6 +32,7 @@
  */
 import { parseHgeohnorGrid } from './hgeohnor2025Grid';
 import { HGEOHNOR2025_GRID_INFO } from './hgeohnor2025GridInfo';
+import { pointInRing } from './hgeohnorPolygon';
 import { computeUniformGridSpline, evaluateUniformGridSpline, type UniformGridSpline } from './geoidSpline';
 
 /** Grandeza entregue pela grade (campo `quantity`). */
@@ -84,6 +85,19 @@ export class Geo1Error extends Error {
   }
 }
 
+/** Vértice geográfico do polígono de cobertura (lon negativo a oeste). */
+export interface Geo1Point {
+  readonly lon: number;
+  readonly lat: number;
+}
+
+/** Polígono de cobertura declarado na string table (`poligono-<nome>=…`). */
+export interface Geo1Polygon {
+  /** Nome em minúsculas; associa-se à grade cujo `id` é prefixo do nome. */
+  readonly name: string;
+  readonly ring: readonly Geo1Point[];
+}
+
 /** Descritor imutável de uma grade GEO1 (geometria já normalizada). */
 export interface Geo1GridDescriptor {
   readonly id: string;
@@ -112,6 +126,12 @@ export interface Geo1GridDescriptor {
   readonly offset: number;
   /** Número de nós (`width * height`). */
   readonly nodes: number;
+  /**
+   * Polígono de cobertura da grade, ou `null` quando a string table não
+   * declara `poligono-<nome>` para ela. Quando presente, a cobertura exige
+   * `pointInRing` além do retângulo e da máscara.
+   */
+  readonly polygon: readonly Geo1Point[] | null;
 }
 
 /** Modelo geoidal completo, com a atribuição já resolvida da string table. */
@@ -173,6 +193,12 @@ export interface Geo1GridModel {
   readonly gridCount: number;
   readonly models: readonly Geo1ModelDescriptor[];
   readonly grids: readonly Geo1GridDescriptor[];
+  /** String table UTF-8 na ordem do arquivo. */
+  readonly strings: readonly string[];
+  /** Polígonos de cobertura declarados na string table. */
+  readonly polygons: readonly Geo1Polygon[];
+  /** Primeiro polígono associado ao modelo, ou `null`. */
+  polygon(modelId: string): Geo1Polygon | null;
   /** Valor no ponto, ou `null` quando o ponto não tem cobertura. */
   sample(modelId: string, lat: number, lon: number): Geo1Sample | null;
   /** `true` se `sample` devolveria valor para o modelo/ponto. */
@@ -558,6 +584,56 @@ function parseStringTable(
   return strings;
 }
 
+const POLYGON_PREFIX = 'poligono-';
+
+/**
+ * Lê os polígonos declarados como `poligono-<nome>=lon,lat;lon,lat;…`.
+ *
+ * O anel é aberto (não repete o primeiro vértice) e a borda é inclusiva, como
+ * no `HG25`. O nome é normalizado para minúsculas e associa-se à grade cujo
+ * `id` é prefixo dele (`SANT` → `poligono-santana`).
+ */
+function parsePolygons(strings: readonly string[]): Geo1Polygon[] {
+  const polygons: Geo1Polygon[] = [];
+  const seen = new Set<string>();
+
+  for (const text of strings) {
+    if (!text.startsWith(POLYGON_PREFIX)) continue;
+    const separator = text.indexOf('=');
+    if (separator === -1) fail('string', `Polígono inválido (sem "="): "${text}".`);
+    const name = text.slice(POLYGON_PREFIX.length, separator).trim().toLowerCase();
+    if (name.length === 0) fail('string', 'Polígono sem nome depois de "poligono-".');
+    if (seen.has(name)) fail('string', `Polígono duplicado: "${name}".`);
+    seen.add(name);
+
+    const body = text.slice(separator + 1).trim();
+    if (body.length === 0) fail('string', `Polígono ${name}: lista de vértices vazia.`);
+
+    const ring: Geo1Point[] = [];
+    for (const [index, pair] of body.split(';').entries()) {
+      const parts = pair.split(',');
+      if (parts.length !== 2) fail('string', `Polígono ${name}: vértice ${index} inválido ("${pair}").`);
+      const lon = Number(parts[0]);
+      const lat = Number(parts[1]);
+      if (!Number.isFinite(lon) || !Number.isFinite(lat)) {
+        fail('string', `Polígono ${name}: vértice ${index} não finito ("${pair}").`);
+      }
+      ring.push({ lon, lat });
+    }
+    if (ring.length < 3) fail('string', `Polígono ${name}: ${ring.length} vértices (mínimo 3).`);
+    polygons.push({ name, ring });
+  }
+
+  return polygons;
+}
+
+/** Associa um polígono à grade pelo prefixo do nome (`santana` → `SANT`). */
+function polygonForGrid(gridId: string, polygons: readonly Geo1Polygon[]): readonly Geo1Point[] | null {
+  const key = gridId.toLowerCase();
+  const match = polygons.find((polygon) => polygon.name === key || polygon.name.startsWith(key));
+  return match?.ring ?? null;
+}
+
 function readString(strings: readonly string[], index: number, field: string, optional: boolean): string | null {
   if (index === STRING_ABSENT) {
     if (optional) return null;
@@ -629,6 +705,7 @@ function parseGrids(
   gridsOffset: number,
   gridCount: number,
   models: readonly RawModel[],
+  polygons: readonly Geo1Polygon[],
   byteLength: number,
   headerBytes: number
 ): Geo1GridDescriptor[] {
@@ -671,6 +748,16 @@ function parseGrids(
     if (!(latStep > 0) || !(lonStep > 0)) {
       fail('grid', `Grade ${id}: passos devem ser positivos (latStep=${latStep}, lonStep=${lonStep}).`);
     }
+    // `lon0` é declarado no sistema do arquivo: [-180,180) na orientation 0
+    // (row0 sul) e [0,360) na orientation 1 (row0 norte). O writer já rejeita
+    // fora disso; o leitor também não deve aceitar um binário malformado.
+    const lon0Valid = orientation === 'ROW0_NORTH' ? lon0Raw >= 0 && lon0Raw < 360 : lon0Raw >= -180 && lon0Raw < 180;
+    if (!lon0Valid) {
+      fail(
+        'grid',
+        `Grade ${id}: lon0=${lon0Raw} fora de ${orientation === 'ROW0_NORTH' ? '[0, 360)' : '[-180, 180)'}.`
+      );
+    }
 
     const dataOffset = view.getUint32(base + 54, true);
     const dataBytes = view.getUint32(base + 58, true);
@@ -703,9 +790,13 @@ function parseGrids(
       assertRange(sigmaOffset, nodes, `Grade ${id} σ`, 'sigma', byteLength);
     }
 
-    // Normaliza a orientação para row0-sul e longitude em [-180, 180).
+    // Normaliza a orientação para row0-sul; a longitude só é reexpressa em
+    // [-180, 180) na orientation 1.
     const canonicalLat0 = orientation === 'ROW0_NORTH' ? lat0Raw - (height - 1) * latStep : lat0Raw;
-    const canonicalLon0 = normalizeLongitude(lon0Raw);
+    // orientation 0 preserva `lon0` cru (contrato §8): normalizar desloca o
+    // valor em ~1e-14° e altera o último bit da spline. Só orientation 1
+    // precisa ser reexpressa em [-180, 180).
+    const canonicalLon0 = orientation === 'ROW0_NORTH' ? normalizeLongitude(lon0Raw) : lon0Raw;
     if (!Number.isFinite(canonicalLat0) || !Number.isFinite(canonicalLon0)) {
       fail('grid', `Grade ${id}: geometria canônica não finita.`);
     }
@@ -731,6 +822,7 @@ function parseGrids(
       scale,
       offset,
       nodes,
+      polygon: polygonForGrid(id, polygons),
     });
   }
 
@@ -830,8 +922,9 @@ export function parseGeo1Grid(buffer: ArrayBuffer): Geo1GridModel {
   }
 
   const strings = parseStringTable(view, stringsOffset, stringsBytes, buffer.byteLength);
+  const polygons = parsePolygons(strings);
   const rawModels = parseModels(view, modelsOffset, modelCount, strings);
-  const grids = parseGrids(view, gridsOffset, gridCount, rawModels, buffer.byteLength, headerBytes);
+  const grids = parseGrids(view, gridsOffset, gridCount, rawModels, polygons, buffer.byteLength, headerBytes);
   validateGridLinkage(rawModels, grids);
 
   const hasSigma = grids.some((grid) => grid.sigmaOffset !== 0);
@@ -879,16 +972,29 @@ export function parseGeo1Grid(buffer: ArrayBuffer): Geo1GridModel {
     const model = modelRuntimes.get(modelId);
     if (!model) return null;
 
-    // Primeira grade, na ordem do arquivo, cujo retângulo cobre o ponto e cujo
-    // nó mais próximo é válido. Modelos com múltiplas grades devem ordená-las
-    // da realização mais específica para a mais ampla.
+    // Primeira grade, na ordem do arquivo, cujo retângulo cobre o ponto, cujo
+    // polígono (quando declarado) contém o ponto e cujo nó mais próximo é
+    // válido. Modelos com múltiplas grades devem ordená-las da realização mais
+    // específica para a mais ampla. O polígono decide cobertura, nunca
+    // interpolação: fora dele a grade não é aceita nem com nós válidos.
     for (const runtime of model.grids) {
       const position = fractionalPosition(runtime.descriptor, lat, lon);
       if (!position) continue;
+      const polygon = runtime.descriptor.polygon;
+      if (polygon && !pointInRing(lon, lat, polygon)) continue;
       if (!nearestNodeValid(runtime, position)) continue;
       return { runtime, position };
     }
     return null;
+  }
+
+  function polygonFor(modelId: string): Geo1Polygon | null {
+    const model = modelRuntimes.get(modelId);
+    if (!model) return null;
+    const grid = model.grids.find((runtime) => runtime.descriptor.polygon !== null);
+    if (!grid?.descriptor.polygon) return null;
+    const match = polygons.find((polygon) => polygon.ring === grid.descriptor.polygon);
+    return match ?? { name: grid.descriptor.id.toLowerCase(), ring: grid.descriptor.polygon };
   }
 
   function sampleAt(modelId: string, lat: number, lon: number): Geo1Sample | null {
@@ -934,6 +1040,9 @@ export function parseGeo1Grid(buffer: ArrayBuffer): Geo1GridModel {
     gridCount,
     models,
     grids,
+    strings,
+    polygons,
+    polygon: polygonFor,
     sample: sampleAt,
     coverage: (modelId, lat, lon) => targetFor(modelId, lat, lon) !== null,
     attribution: attributionFor,
@@ -944,6 +1053,10 @@ export function parseGeo1Grid(buffer: ArrayBuffer): Geo1GridModel {
 function convertHg25(buffer: ArrayBuffer): Geo1GridModel {
   const legacy = parseHgeohnorGrid(buffer);
   const modelDate = Number(HGEOHNOR2025_GRID_INFO.modeloData.replaceAll('-', ''));
+  const legacyPolygon: Geo1Point[] = legacy.polygon.map((point) =>
+    'lon' in point ? { lon: point.lon, lat: point.lat } : { lon: point[0], lat: point[1] }
+  );
+  const polygons: Geo1Polygon[] = legacyPolygon.length >= 3 ? [{ name: 'santana', ring: legacyPolygon }] : [];
 
   const grids: Geo1GridDescriptor[] = legacy.grids.map((grid) => ({
     id: grid.id,
@@ -966,6 +1079,7 @@ function convertHg25(buffer: ArrayBuffer): Geo1GridModel {
     scale: 1,
     offset: 0,
     nodes: grid.nodes,
+    polygon: grid.id === 'SANT' ? legacyPolygon : null,
   }));
 
   const model: Geo1ModelDescriptor = {
@@ -998,6 +1112,9 @@ function convertHg25(buffer: ArrayBuffer): Geo1GridModel {
     gridCount: grids.length,
     models: [model],
     grids,
+    strings: [],
+    polygons,
+    polygon: (modelId) => (modelId === HG25_MODEL_ID ? (polygons[0] ?? null) : null),
     sample(modelId, lat, lon): Geo1Sample | null {
       if (modelId !== HG25_MODEL_ID) return null;
       const sample = legacy.sample(lat, lon);

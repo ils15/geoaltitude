@@ -9,7 +9,8 @@
  */
 import { ForaDaGradeError, IbgeHttpError, getPontoDec, summarizeHgeoResult } from './api';
 import { createEgm2008Model } from './egm2008';
-import { GeoidGridError, loadHgeohnorGrid, type HgeohnorCoverage } from './hgeohnor2025Grid';
+import { GeoidGridError, type HgeohnorCoverage } from './hgeohnor2025Grid';
+import { loadHgeohnorGrid } from './hgeohnor2025Loader';
 
 export type GeoidModelId = 'HGEOHNOR' | 'EGM96' | 'EGM2008';
 

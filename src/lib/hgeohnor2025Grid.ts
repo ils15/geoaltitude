@@ -26,10 +26,10 @@
  * Índices fora da malha são replicados nas bordas (clamp).
  * σ é conservador: o máximo entre os quatro nós da célula.
  *
- * Este módulo é puro (sem I/O), exceto pelo carregador `loadHgeohnorGrid`.
+ * Este módulo é puro (sem I/O). O carregador fica em `hgeohnor2025Loader.ts`,
+ * que já lê o `.geo1` publicado e usa este parser apenas para o legado HG25.
  */
 import { computeUniformGridSpline, evaluateUniformGridSpline, type UniformGridSpline } from './geoidSpline';
-import { HGEOHNOR2025_GRID_INFO } from './hgeohnor2025GridInfo';
 import { pointInRing, type HgeohnorPoint, type HgeohnorRing } from './hgeohnorPolygon';
 
 /** Realização do hgeoHNOR à qual o ponto pertence, ou ausência de cobertura. */
@@ -37,7 +37,16 @@ export type HgeohnorCoverage = 'IMBITUBA' | 'SANTANA' | 'fora';
 
 /** Motivo tipado de falha ao ler o binário HG25. */
 export type GeoidGridErrorReason =
-  'truncated' | 'magic' | 'version' | 'header' | 'descriptor' | 'layer' | 'polygon' | 'metadata' | 'fetch';
+  | 'truncated'
+  | 'magic'
+  | 'version'
+  | 'header'
+  | 'descriptor'
+  | 'layer'
+  | 'polygon'
+  | 'metadata'
+  | 'fetch'
+  | 'integrity';
 
 /** Erro de contrato do binário HG25; `reason` identifica a validação que falhou. */
 export class GeoidGridError extends Error {
@@ -456,38 +465,4 @@ export function parseHgeohnorGrid(buffer: ArrayBuffer): HgeohnorGridModel {
       return { zeta, sigma, modelo: target.grid.modelo };
     },
   };
-}
-
-/** Assinatura mínima de `fetch` aceita pelo carregador (facilita teste/inyeção). */
-export type HgeohnorFetch = (input: RequestInfo | URL) => Promise<Response>;
-
-let gridPromise: Promise<HgeohnorGridModel> | null = null;
-
-function gridUrl(): string {
-  const base = import.meta.env.BASE_URL || '/';
-  const prefix = base.endsWith('/') ? base : `${base}/`;
-  return `${prefix}${HGEOHNOR2025_GRID_INFO.url}`;
-}
-
-/**
- * Baixa (uma única vez por módulo) e parseia a grade HG25 oficial.
- *
- * A URL é relativa à base do app (`import.meta.env.BASE_URL`), então funciona
- * tanto na raiz quanto em subcaminho de GitHub Pages. Falhas de rede/HTTP não
- * ficam em cache: a próxima chamada tenta de novo.
- */
-export function loadHgeohnorGrid(fetchImpl: HgeohnorFetch = fetch): Promise<HgeohnorGridModel> {
-  if (!gridPromise) {
-    gridPromise = (async () => {
-      const response = await fetchImpl(gridUrl());
-      if (!response.ok) {
-        throw new GeoidGridError('fetch', `Falha ao baixar a grade HG25: HTTP ${response.status}.`);
-      }
-      return parseHgeohnorGrid(await response.arrayBuffer());
-    })().catch((error: unknown) => {
-      gridPromise = null;
-      throw error;
-    });
-  }
-  return gridPromise;
 }

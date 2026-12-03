@@ -115,8 +115,12 @@ function assertAsciiId(value, maxBytes, what) {
   if (typeof value !== 'string' || value.length === 0) {
     fail(`${what}: identificador vazio.`);
   }
-  if (value.length > maxBytes) {
-    fail(`${what}: "${value}" tem ${value.length} bytes; o campo admite no máximo ${maxBytes} ASCII + NUL.`);
+  const bytes = Buffer.byteLength(value, 'utf8');
+  if (bytes > maxBytes) {
+    fail(
+      `${what}: "${value}" tem ${bytes} bytes; o campo é char[${maxBytes + 1}] e admite no máximo ` +
+        `${maxBytes} bytes ASCII + NUL.`
+    );
   }
   for (let index = 0; index < value.length; index += 1) {
     const code = value.charCodeAt(index);
