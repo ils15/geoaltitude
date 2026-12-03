@@ -3,3 +3,10 @@ dist/
 coverage/
 playwright-report/
 *.tif
+
+# Artefatos de ferramentas e binários não são código do app.
+.agents/
+.opencode/
+.pantheon/
+skills-lock.json
+public/geoid/*.bin

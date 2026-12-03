@@ -1,0 +1,19 @@
+{
+  "skills": {
+    "pwa-development": {
+      "commit": "e02ec7e226a6e4f8419fd3b88a1d8e472d421b32",
+      "computedHash": "00fd756ec8fe003b34e5ae813b5710ff3a533cad1b8fd2543d396f728e4da418",
+      "skillPath": "skills/tech/frontend/pwa/pwa-development/SKILL.md",
+      "source": "jwynia/agent-skills",
+      "sourceType": "github"
+    },
+    "webapp-testing": {
+      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
+      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
+      "skillPath": "skills/webapp-testing/SKILL.md",
+      "source": "anthropics/skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

@@ -75,6 +75,7 @@ docs/             arquitetura, release, dependências e ADRs
 - [`CHANGELOG.md`](CHANGELOG.md) — o que mudou em cada versão.
 - Página **Novidades** — `dist/novidades.html`, gerada do `CHANGELOG.md` no build; não é conteúdo versionado.
 - [`ROADMAP.md`](ROADMAP.md) — fases concluídas e próximo épico.
+- [`AGENTS.md`](AGENTS.md) — convenções e roteamento de agentes.
 
 ## Licença
 
