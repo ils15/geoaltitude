@@ -14,37 +14,56 @@ para o usuário.
 - Workflow `verify.yml` reutilizável, consumido por CI e release.
 - Scripts `check:version` (pkg == lock == CHANGELOG == tag) e `release:check`.
 - `version.json` emitido no build e versão visível no rodapé.
-- `check:bundle` no CI, com invariantes de carregamento offline.
-- `check:docs` para links relativos em todos os `*.md`.
-- Dependabot agrupado (dev/prod minor-patch), com majors em PRs isolados.
-- `docs/ARQUITETURA.md`, `docs/RELEASE.md`, `docs/DEPENDENCIAS.md` e 2 ADRs.
+- `check:bundle` no CI, com invariantes de carregamento offline: nome estrito do
+  chunk de export, proibição de `modulepreload` e de import estático desse
+  chunk, validação do `sw.js` e dos imports estáticos do entry — o guard nasceu
+  cobrindo esses casos.
+- `check:docs` para links relativos em todos os `*.md`, como gate do `verify`.
+- `.prettierignore` e script `format` (`prettier --write .`).
+- Corpo da GitHub Release gerado da seção do `CHANGELOG.md` (`body_path`) somado
+  às notas automáticas da tag.
+- Dependabot agrupado (dev/prod minor-patch), com majors em PRs isolados; ignora
+  `xlsx` (instalado de tarball do CDN da SheetJS, fora do registry npm) e
+  `react-leaflet` (licença Hippocratic-2.1, pendência jurídica registrada em
+  `docs/DEPENDENCIAS.md`).
+- `docs/ARQUITETURA.md`, `docs/RELEASE.md`, `docs/DEPENDENCIAS.md`, 2 ADRs e
+  `docs/historico/EXECUCAO-2026-10.md`.
 
 ### Alterado
 
 - Vite 8.4.1 (Rolldown) com `codeSplitting`: o grupo `preload-helper` vem
   antes de `jspdf` para o helper não ser arrastado para o chunk de export.
-- Vitest 5.1.2, `@vitejs/plugin-react` 6.3.1, Playwright 1.65.2.
+- Vitest 5.1.2, `@vitejs/plugin-react` 6.3.1, Playwright 1.65.2; `clearMocks`
+  explícito (`true`) para não depender do default de uma major futura.
 - Tailwind 4.3.5 (exigido pelo peer do Vite 8), CSS gerado idêntico.
 - `engines.node` passa a `>=22.12.0`.
-- Scripts renomeados para nomes honestos: `typecheck`, `lint`, `verify`,
-  `format:check`, `test:slice`.
-- CI com permissões mínimas por job; deploy não cancelável.
+- Comandos reorganizados para nomes honestos: `lint` deixou de ser `tsc --noEmit`
+  e passou a ser `eslint .`; `lint:eslint` deixou de existir; `typecheck`,
+  `verify`, `format:check` e `test:slice` entram com nomes próprios. É mudança
+  de comando, não só de rótulo.
+- Baseline de prettier em 28 arquivos, sem mudança semântica, para o
+  `format:check` valer no CI sem ruído de formatação pendente.
+- `.gitignore` cobre 6 artefatos novos: `playwright-report/`, `blob-report/`,
+  `.vitest/`, `.vite/`, `*.tsbuildinfo` e `.eslintcache`.
+- CI com permissões mínimas por job; `cancel-in-progress` só em pull request, e
+  push em `main` nunca é interrompido no meio do deploy.
 - PWA com `cleanupOutdatedCaches`, `xlsx`/`jspdf` fora do precache e
-  `export-chunks` em CacheFirst.
+  `export-chunks` em CacheFirst; `report` também casa com essa rota e continua
+  no precache como rede de segurança. Teto de precache 6 → 4 MiB.
 - `leaflet-draw` resolvido por alias estreito no lugar do
   `shimMissingExports` global.
+- `ReportButton` baixa o PDF por `await import()`, mantendo o jsPDF fora do
+  boot; imports de `React` não usados removidos.
 - README enxuto (80 linhas) com seção de desenvolvimento; ROADMAP de 201 para
-  ~52 linhas.
+  ~52 linhas; `APPS.md` reescrito apontando para `docs/RELEASE.md`.
+- `action-gh-release` v2 → v3 (runtime Node 24).
 
 ### Corrigido
 
 - Comentários enganosos no `vite.config.ts` (mojibake, "EGM2008 para sempre",
   "plotly").
 - Rota de cache do egm96 documentada como fallback.
-- Guard de bundle que não detectava regressão real: falso positivo por prefixo
-  de nome e nenhuma checagem de `modulepreload`/`sw.js`.
-- `test:slice` que rodava a suíte inteira.
-- `@types/node` restaurado a `^22.14.0`.
+- `baseValue={0}` no `StatsDashboard`: o recharts 3.11 removeu `baseLine`.
 
 ### Nota
 
@@ -58,6 +77,24 @@ para o usuário.
 Migração para o modelo geoidal oficial **hgeoHNOR2025** do IBGE (em vigor desde
 30/11/2026), com correção de semântica (altitude normal), proveniência por ponto
 e resiliência de lote.
+
+### Segurança
+
+- `jspdf` `4.2.0` → `4.2.1`: corrige 1 advisory **critical** (HTML injection ao
+  abrir janela nova) e 1 **high** (injeção de objeto PDF via cor de FreeText).
+- `vite` `6.4.1` → `6.4.6`: corrige 2 advisories **high** (leitura arbitrária de
+  arquivo pelo WebSocket do dev server) e 6 moderados (`server.fs.deny`,
+  `launch-editor`).
+- `xlsx` (SheetJS) `0.18.5` → `0.20.3`, instalado do tarball oficial em
+  `cdn.sheetjs.com`: corrige 2 advisories **high** (prototype pollution e
+  ReDoS). O npm não tem versão corrigida desde que o SheetJS saiu do registry.
+- Removido o `define` de `process.env.GEMINI_API_KEY` no `vite.config.ts`: a
+  variável não era usada no app e era injetada no bundle público em tempo de
+  build.
+- `.env.example` reduzido ao fato correto: app 100% estático, sem variáveis de
+  ambiente.
+- Removidas as dependências mortas `proj4` e `@types/proj4` (0 imports em
+  `src/`).
 
 ### Adicionado
 
@@ -80,6 +117,13 @@ e resiliência de lote.
   a realização Santana (`SANT2`) é restrita ao polígono do Amapá; os demais
   pontos retornam `hgeoHNOR2025_IMBITUBA`.
 - Lote passa a **100 pontos por chamada com 750 ms** entre lotes.
+- Retry automático apenas em `429/500/502/503/504`, com `Retry-After` (teto de
+  30 s), backoff de 1 s/3 s com jitter e timeout de 15 s por tentativa; o abort
+  do usuário tem precedência.
+- Subdivisão recursiva do lote quando a URL do GET passa de 6000 caracteres: o
+  lote nunca vira "erro de rede" por tamanho.
+- `typescript` `5.8.2` → `5.9.3`.
+- Novo campo `engines.node` no `package.json`.
 
 ### Corrigido
 
@@ -88,6 +132,8 @@ e resiliência de lote.
   coberto pela grade 2025).
 - Regex de restauração do hash `#p=` não perde mais caracteres válidos do
   payload compartilhado.
+- `test-results/` fora do controle de versão (`.gitignore`) e o artefato
+  `.last-run.json` removido do índice.
 
 ### Migração
 
@@ -96,6 +142,11 @@ e resiliência de lote.
 - CSVs antigos (`lat,lon,h,N,H`) continuam legíveis; as novas colunas são
   opcionais na leitura.
 - Projetos `.geoalt.json` v1 abrem normalmente e migram para v2 ao salvar.
+
+### Nota
+
+- O pacote de segurança acima embarcou no artefato **1.1.0** (commit `c25358b`),
+  junto da migração geoidal; a seção 1.2.0 não repete esses itens.
 
 ## [1.0.0] — 2026-10-30
 
@@ -121,5 +172,6 @@ e resiliência de lote.
   tutorial; projeto salvável `.geoalt.json` e sessão compartilhável por URL.
 - CI (typecheck + 597 testes + ESLint + E2E Playwright) e deploy automático.
 
+[1.2.0]: https://github.com/ils15/geoaltitude/releases/tag/v1.2.0
 [1.1.0]: https://github.com/ils15/geoaltitude/releases/tag/v1.1.0
 [1.0.0]: https://github.com/ils15/geoaltitude/releases/tag/v1.0.0

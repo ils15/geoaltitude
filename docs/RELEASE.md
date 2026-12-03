@@ -8,10 +8,11 @@ O projeto usa [SemVer](https://semver.org/lang/pt-BR/) `MAJOR.MINOR.PATCH`, com 
 
 Exemplos reais deste repositório:
 
-| Versão  | Data       | Por que foi essa mudança                                                                                     |
-| ------- | ---------- | ------------------------------------------------------------------------------------------------------------ |
-| `1.0.0` | 2026-10-30 | Primeira versão pública: núcleo geodésico, modelos, lote, mapa, exportações, PWA.                            |
-| `1.1.0` | 2026-12-02 | Migração ao hgeoHNOR2025, colunas novas de proveniência e projeto `.geoalt.json` v2 — **compatível** com v1. |
+| Versão  | Data       | Por que foi essa mudança                                                                                                  |
+| ------- | ---------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `1.0.0` | 2026-10-30 | Primeira versão pública: núcleo geodésico, modelos, lote, mapa, exportações, PWA.                                         |
+| `1.1.0` | 2026-12-02 | Migração ao hgeoHNOR2025, colunas novas de proveniência e projeto `.geoalt.json` v2 — **compatível** com v1.              |
+| `1.2.0` | 2026-12-02 | MINOR de stack e higiene: gates de build/CI que verificam de fato, versão rastreável em runtime, sem mudança de contrato. |
 
 **Quando `1.1.0` foi MINOR e não MAJOR:** arquivos `.geoalt.json` v1 continuam abrindo, CSVs antigos continuam legíveis e as colunas novas são opcionais na leitura. Há mudança de comportamento (rótulos para altitude normal, modelo de 2025), mas não há quebra de formato.
 
@@ -36,7 +37,7 @@ flowchart LR
 | Push em `main`, PR ou manual | `.github/workflows/ci.yml`      | `verify` (chama `verify.yml`) → `build` (build com `--base=/geoaltitude/` + `check:bundle`) → `deploy` (só em `main`) |
 | Push de tag `v*.*.*`         | `.github/workflows/release.yml` | `verify` → `web` (gate de versão, extrai a seção do CHANGELOG, build, zip, publica a GitHub Release)                  |
 
-`verify.yml` é reutilizável (`workflow_call`) e roda exatamente a mesma verificação nos dois pipelines: `npm ci`, `npm run verify` (typecheck + lint + format + unitários), Chromium do Playwright e `npx playwright test`. Isso evita que CI e release divirjam.
+`verify.yml` é reutilizável (`workflow_call`) e roda exatamente a mesma verificação nos dois pipelines: `npm ci`, `npm run verify` (typecheck + lint + format:check + testes unitários + check:docs), Chromium do Playwright e `npx playwright test`. Isso evita que CI e release divirjam.
 
 O job `deploy` tem fila própria (`concurrency: group: pages`, `cancel-in-progress: false`) para não interromper uma publicação em andamento. O upload do artefato de Pages só acontece em `main`.
 
@@ -63,17 +64,17 @@ Os workflows começam com `permissions: contents: read`. Só o job que publica e
 
 ## 3. O que é automático e o que é humano
 
-| Etapa                                            | Automático | Humano |
-| ------------------------------------------------ | ---------- | ------ |
-| Typecheck, lint, format, testes, E2E             | sim        | —      |
-| Orçamento de bundle e invariantes offline        | sim        | —      |
-| Build com base `/geoaltitude/`                   | sim        | —      |
-| Deploy no GitHub Pages                           | sim        | —      |
-| Gate de versão (pkg == lock == CHANGELOG == tag) | sim        | —      |
-| Zip self-host e GitHub Release                   | sim        | —      |
-| Curadoria do `CHANGELOG.md`                      | —          | sim    |
-| Escolha de MAJOR/MINOR/PATCH                     | —          | sim    |
-| Criação e push da tag                            | —          | sim    |
+| Etapa                                               | Automático | Humano |
+| --------------------------------------------------- | ---------- | ------ |
+| Typecheck, lint, format, links de docs, testes, E2E | sim        | —      |
+| Orçamento de bundle e invariantes offline           | sim        | —      |
+| Build com base `/geoaltitude/`                      | sim        | —      |
+| Deploy no GitHub Pages                              | sim        | —      |
+| Gate de versão (pkg == lock == CHANGELOG == tag)    | sim        | —      |
+| Zip self-host e GitHub Release                      | sim        | —      |
+| Curadoria do `CHANGELOG.md`                         | —          | sim    |
+| Escolha de MAJOR/MINOR/PATCH                        | —          | sim    |
+| Criação e push da tag                               | —          | sim    |
 
 ## 4. Runbook de release (8 passos)
 
