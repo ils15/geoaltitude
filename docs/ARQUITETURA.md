@@ -165,6 +165,42 @@ Na maior parte do Brasil a diferença para o modelo anterior é inferior a 12 cm
 
 Essa distinção é o que impede três erros clássicos: prometer cobertura onde não há, transformar indisponibilidade em altitude errada e "corrigir" silenciosamente um histórico legado.
 
+### 3.8 Seleção de modelo (multi-modelo)
+
+`src/lib/geoidSelection.ts` é puro: recebe a coordenada, a disponibilidade de cada modelo e um callback `coverage(modelId, lat, lon)`. Só o callback decide cobertura; ele devolve `in`, `out` ou `unknown`. O registry (`src/lib/geoidRegistry.ts`) deriva identidade, estágio e licença de `geoidCatalog.ts` e acrescenta apenas o manifesto publicado (bytes e `license.id`). Modelo sem manifesto é tolerado como `downloaded: false` — nunca como cobertura presumida.
+
+```mermaid
+flowchart TD
+  A[coordenada + availability] --> P{preferredId cobre e está baixado?}
+  P -- sim --> IC[in-coverage]
+  P -- fora, outro regional cobre --> SOM[suggest-other-model]
+  P -- unknown --> SD[suggest-download]
+  P -- sem preferência --> R{modelo regional cobre?}
+  R -- baixado --> IC
+  R -- não baixado --> SD
+  R -- só o global cobre --> GF[global-fallback]
+  R -- unknown --> SD
+  R -- nada cobre --> OC[out-of-coverage]
+  A --> NM{sem modelo elegível} --> NO[no-model]
+```
+
+| `SelectionReason`     | Devolve `modelId`? | Significado                                                                                         |
+| --------------------- | ------------------ | --------------------------------------------------------------------------------------------------- |
+| `in-coverage`         | sim                | Modelo cobre o ponto e está baixado; pode calcular                                                  |
+| `suggest-download`    | sim                | Modelo cobre (ou cobertura ainda `unknown`) mas não está baixado; `alternatives` traz bytes/licença |
+| `suggest-other-model` | não                | O preferido está fora; outro modelo regional cobre. A UI pergunta, não aplica sozinha               |
+| `global-fallback`     | sim                | Apenas o EGM2008 (global) cobre o ponto                                                             |
+| `out-of-coverage`     | não                | Nenhum modelo elegível cobre                                                                        |
+| `no-model`            | não                | Não há modelo elegível (lista vazia ou só `rejected`/`watchlist`)                                   |
+
+Regras que o resolvedor garante:
+
+- `preferredId` só vale com `coverage === 'in'` **e** modelo baixado. Preferido fora da cobertura nunca é aplicado; vira `suggest-other-model` com as alternativas que cobrem.
+- `rejected` e `watchlist` nunca são escolhidos, mesmo que o callback diga `in`.
+- `coverage === 'unknown'` vira `suggest-download`, jamais `in-coverage`.
+- Modelo de outro país só produz número quando está baixado **e** cobre o ponto.
+- **bbox só sugere:** `bboxHint` é ecoado em `hint` (`{ modelId, source: 'bbox' }`) e não altera `modelId`. O bbox de `validation.ts` não é cobertura, como Fernando de Noronha já prova.
+
 ## 4. Contrato da API hgeoHNOR
 
 Base: `https://servicodados.ibge.gov.br/api/v1/hgeohnor`. Endpoints usados:
