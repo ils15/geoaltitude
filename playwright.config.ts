@@ -4,7 +4,9 @@ export default defineConfig({
   testDir: './tests/e2e',
   // `novidades.spec.ts` roda contra o BUILD (`playwright.preview.config.ts`):
   // em `vite dev` não há service worker, então aqui ele daria falso verde.
-  testIgnore: '**/novidades.spec.ts',
+  // `offline-geoid.spec.ts` idem (`playwright.offline.config.ts`) — sem SW,
+  // `setOffline(true)` testaria a rede e não o precache.
+  testIgnore: ['**/novidades.spec.ts', '**/offline-geoid.spec.ts'],
   timeout: 60_000,
   retries: 0,
   workers: 1,
