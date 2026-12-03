@@ -40,6 +40,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { IBGE_RECORD_BYTES, readIbgeAsciiRecord } from './geoid/adapters/ibge-asc.mjs';
 
 /* ------------------------------------------------------------------ */
 /* Configuração                                                        */
@@ -1895,10 +1896,8 @@ const ZETA_MIN = -60;
 const ZETA_MAX = 60;
 const SIGMA_MAX_CM = 255;
 
-/** Registro fixo do ASCII oficial: 34 chars + CRLF; o valor começa no char 24. */
-const RECORD_BYTES = 36;
-const VALUE_OFFSET = 24;
-const VALUE_WIDTH = 10;
+/** Registro fixo do ASCII oficial: 34 chars + CRLF; o layout vive no adapter. */
+const RECORD_BYTES = IBGE_RECORD_BYTES;
 
 const GRID_SPECS = Object.freeze([
   { key: 'IMBI5', id: 'IMBI', classeValida: 'IMBITUBA', modelo: 'hgeoHNOR2025_IMBITUBA', arquivo: 'IMBI5' },
@@ -2080,9 +2079,9 @@ function assertTextGeometry(text, geom, label) {
     [Math.floor(geom.height / 2), Math.floor(geom.width / 2)],
   ];
   for (const [row, col] of probes) {
-    const offset = (row * geom.width + col) * RECORD_BYTES;
-    const lon = normalizeLongitude(Number(text.slice(offset, offset + 12)));
-    const lat = Number(text.slice(offset + 12, offset + 24));
+    const record = readIbgeAsciiRecord(text, row * geom.width + col);
+    const lon = normalizeLongitude(record.lon);
+    const lat = record.lat;
     if (Math.abs(lon - geom.lons[col]) > STEP_TOL || Math.abs(lat - geom.lats[row]) > STEP_TOL) {
       throw new Error(
         `${label}: registro (${row},${col}) em ${lon},${lat} não casa com ${geom.lons[col]},${geom.lats[row]}.`
@@ -2130,13 +2129,14 @@ function readGridLayer(spec, sources) {
     for (let col = 0; col < geom.width; col += 1) {
       const src = srcBase + col;
       const dst = dstBase + col;
-      const offset = src * RECORD_BYTES + VALUE_OFFSET;
-      const z = Number(factorText.slice(offset, offset + VALUE_WIDTH));
-      const s = Number(sigmaText.slice(offset, offset + VALUE_WIDTH));
+      const factorRecord = readIbgeAsciiRecord(factorText, src);
+      const sigmaRecord = readIbgeAsciiRecord(sigmaText, src);
+      const z = factorRecord.value;
+      const s = sigmaRecord.value;
 
       if (!Number.isFinite(z) || !Number.isFinite(s)) {
         throw new Error(
-          `${spec.key}: valor não numérico no nó row=${rowA} col=${col} (${factorText.slice(offset, offset + VALUE_WIDTH)}).`
+          `${spec.key}: valor não numérico no nó row=${rowA} col=${col} (${factorRecord.raw.slice(24, 34)}).`
         );
       }
       if (z < ZETA_MIN || z > ZETA_MAX) {

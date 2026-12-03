@@ -26,6 +26,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildGeo1, readGeo1, sha256Hex } from './format.mjs';
 
+/**
+ * A leitura do ASCII oficial (registro de 36 B, lon 0..360, lat decrescente)
+ * vive no adapter `ibge-asc`; reexportada aqui para que consumidores históricos
+ * do módulo BR usem a mesma implementação, sem duplicar offsets.
+ */
+export { IBGE_RECORD_BYTES, readIbgeAsciiRecord } from './adapters/ibge-asc.mjs';
+
 export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 export const BR_SOURCE_BIN = join(ROOT, 'public/geoid/hgeohnor2025-v1.bin');
 export const BR_SOURCE_MANIFEST = join(ROOT, 'public/geoid/hgeohnor2025-v1.json');

@@ -15,6 +15,8 @@
  *   node scripts/build-geoid-grid.mjs --check
  *   node scripts/build-geoid-grid.mjs --build br [--write]
  *   node scripts/build-geoid-grid.mjs --check-equivalence br
+ *   node scripts/build-geoid-grid.mjs --detect <arquivo>
+ *   node scripts/build-geoid-grid.mjs --self-test [adapter]
  *   node scripts/build-geoid-grid.mjs --help
  */
 
@@ -41,6 +43,7 @@ import {
   compareNodes,
   hasDifferences,
 } from './geoid/brazil.mjs';
+import { ADAPTER_IDS, detectAll, formatNumber, selfTest } from './geoid/adapters/index.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GEOID_DIR = join(ROOT, 'public/geoid');
@@ -74,6 +77,16 @@ function usage() {
       Compara o binário de origem com o GEO1 gerado: nós (ζ/σ/máscara),
       metadados e os 127 fixtures de paridade. Exit 1 se qualquer contador ≠ 0.
       Hoje só br.
+
+  node scripts/build-geoid-grid.mjs --detect <arquivo>
+      Roda o sniff de todos os adapters no arquivo e imprime quem reconhece,
+      com a evidência (tamanho/magic/geometria). Exit 1 se ninguém reconhecer.
+      Adapters: ${ADAPTER_IDS.join(', ')}.
+
+  node scripts/build-geoid-grid.mjs --self-test [adapter]
+      Para cada adapter (ou só o informado), parseia o fixture, avalia os
+      canários e imprime a tabela adapter × canário × esperado × obtido × OK.
+      Exit 1 se algum canário falhar.
 
   node scripts/build-geoid-grid.mjs --help
       Esta ajuda.`);
@@ -645,6 +658,83 @@ async function commandCheckEquivalence(id) {
   console.log('GEO1 check-equivalence: OK');
 }
 
+/** Remove bytes de controle de uma evidência (lixo binário não vira terminal quebrado). */
+function sanitizeEvidence(text) {
+  const cleaned = Array.from(String(text), (character) => {
+    const code = character.codePointAt(0) ?? 0;
+    if (code === 9 || code === 10 || code === 13) return ' ';
+    return code < 32 || code === 127 ? '·' : character;
+  }).join('');
+  return cleaned.replace(/\s+/g, ' ').trim();
+}
+
+function commandDetect(file) {
+  if (!file) {
+    console.error('--detect exige um <arquivo>.');
+    process.exitCode = 2;
+    return;
+  }
+  let buffer;
+  try {
+    buffer = readFileSync(file);
+  } catch (error) {
+    console.error(
+      `--detect: não foi possível ler "${file}": ${error instanceof Error ? error.message : String(error)}`
+    );
+    process.exitCode = 2;
+    return;
+  }
+
+  const results = detectAll(buffer);
+  const matches = results.filter((result) => result.match);
+  const width = Math.max(...ADAPTER_IDS.map((id) => id.length));
+
+  console.log(`GEO1 detect — ${file} (${buffer.byteLength} B)`);
+  for (const result of results) {
+    const status = result.match ? 'RECONHECE' : 'não';
+    console.log(`  ${result.id.padEnd(width)}  ${status.padEnd(9)}  ${sanitizeEvidence(result.evidence)}`);
+  }
+  if (matches.length === 0) {
+    console.error('GEO1 detect: nenhum adapter reconheceu o arquivo.');
+    process.exitCode = 1;
+    return;
+  }
+  console.log(`GEO1 detect: ${matches.map((result) => result.id).join(', ')}`);
+}
+
+function commandSelfTest(id) {
+  if (id && !ADAPTER_IDS.includes(id)) {
+    console.error(`--self-test: adapter "${id}" desconhecido. Adapters: ${ADAPTER_IDS.join(', ')}.`);
+    process.exitCode = 2;
+    return;
+  }
+  const report = selfTest({ only: id ?? null });
+  if (report.unknown) {
+    console.error(`--self-test: adapter "${report.unknown}" desconhecido.`);
+    process.exitCode = 2;
+    return;
+  }
+
+  const adapterWidth = Math.max(10, ...report.rows.map((row) => row.adapter.length));
+  const fixtureWidth = Math.max(18, ...report.rows.map((row) => row.fixture.length));
+  const labelWidth = Math.max(24, ...report.rows.map((row) => row.label.length));
+
+  console.log(`GEO1 self-test — ${report.adapters.join(', ')}`);
+  console.log(
+    `  ${'adapter'.padEnd(adapterWidth)}  ${'fixture'.padEnd(fixtureWidth)}  ${'canário'.padEnd(labelWidth)}  ` +
+      `${'esperado'.padStart(12)}  ${'obtido'.padStart(12)}  OK`
+  );
+  for (const row of report.rows) {
+    console.log(
+      `  ${row.adapter.padEnd(adapterWidth)}  ${row.fixture.padEnd(fixtureWidth)}  ${row.label.padEnd(labelWidth)}  ` +
+        `${formatNumber(row.expected).padStart(12)}  ${formatNumber(row.obtained).padStart(12)}  ` +
+        `${row.ok ? 'OK' : 'FALHOU'}${row.error ? ` — ${sanitizeEvidence(row.error)}` : ''}`
+    );
+  }
+  console.log(`GEO1 self-test: ${report.passed}/${report.total} canários OK`);
+  if (report.passed !== report.total) process.exitCode = 1;
+}
+
 async function main() {
   const args = process.argv.slice(2);
   const command = args[0];
@@ -671,6 +761,12 @@ async function main() {
         break;
       case '--check-equivalence':
         await commandCheckEquivalence(args[1]);
+        break;
+      case '--detect':
+        commandDetect(args[1]);
+        break;
+      case '--self-test':
+        commandSelfTest(args[1]);
         break;
       default:
         console.error(`Comando desconhecido: ${command}\n`);

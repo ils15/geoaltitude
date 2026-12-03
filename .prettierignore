@@ -10,3 +10,10 @@ playwright-report/
 .pantheon/
 skills-lock.json
 public/geoid/*.bin
+
+# Fixtures de layout fixo/binário dos adapters S6: reformatar mudaria os bytes.
+scripts/geoid/__fixtures__/*.bin
+scripts/geoid/__fixtures__/*.byn
+scripts/geoid/__fixtures__/*.gsb
+scripts/geoid/__fixtures__/*.gtx
+scripts/geoid/__fixtures__/*.txt

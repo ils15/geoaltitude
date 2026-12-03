@@ -268,3 +268,9 @@ manifesto publicado pelo adapter BR (`br-hgeohnor2025-v1.json`) traz `format`/`f
 `arquivo`, `bytes`, `sha256`, `binaryId`, `modelo` (id completo, provedor, licença, datum, tipo de
 altura, datas), `dims` (modelos, grades e nós), `datas` e `fontes` (origem HG25 com bytes/sha256).
 O manifesto é a fonte de integridade; o cabeçalho GEO1 não guarda hash.
+
+## 11. Adapters de fonte (S6)
+
+O contrato único que transforma ASCII do IBGE, binário NGS, NTv2/GSB, BYN, GTX e ISG em grades
+prontas para este writer — com `detect`, erro tipado e canários de layout — está em
+[`geoides/ADAPTERS.md`](geoides/ADAPTERS.md).
