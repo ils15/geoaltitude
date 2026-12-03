@@ -54,10 +54,9 @@ virar commit. Decisão material ou irreversível vira ADR em `docs/adr/`, numera
 
 ## Skills do projeto
 
-| Skill             | Quando usar                                                                                                       |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `pwa-development` | service worker, precache, manifest, estratégias de cache e instalabilidade (React/Vite)                           |
-| `webapp-testing`  | inspeção de UI no navegador com Playwright (screenshots, logs, seletores); o e2e canônico segue no harness nativo |
+| Skill             | Quando usar                                                                             |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| `pwa-development` | service worker, precache, manifest, estratégias de cache e instalabilidade (React/Vite) |
 
 E2E continua no harness nativo (`playwright.config.ts`, `tests/e2e/`).
 

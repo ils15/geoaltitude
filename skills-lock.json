@@ -6,13 +6,6 @@
       "skillPath": "skills/tech/frontend/pwa/pwa-development/SKILL.md",
       "source": "jwynia/agent-skills",
       "sourceType": "github"
-    },
-    "webapp-testing": {
-      "commit": "6e83444ffacecd38b93d1be8381967de84a427f6",
-      "computedHash": "48cd9a742a59250edec6db89cf081ef5465f365e2133f6d6c5e29c380b754b7d",
-      "skillPath": "skills/webapp-testing/SKILL.md",
-      "source": "anthropics/skills",
-      "sourceType": "github"
     }
   },
   "version": 2
