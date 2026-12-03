@@ -3,6 +3,56 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 versionamento [SemVer](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`).
 
+## [1.2.0] — 2026-12-02
+
+Endurecimento de build, CI e documentação: gates que verificam de verdade,
+versão rastreável em runtime e stack atualizada sem mudança de comportamento
+para o usuário.
+
+### Adicionado
+
+- Workflow `verify.yml` reutilizável, consumido por CI e release.
+- Scripts `check:version` (pkg == lock == CHANGELOG == tag) e `release:check`.
+- `version.json` emitido no build e versão visível no rodapé.
+- `check:bundle` no CI, com invariantes de carregamento offline.
+- `check:docs` para links relativos em todos os `*.md`.
+- Dependabot agrupado (dev/prod minor-patch), com majors em PRs isolados.
+- `docs/ARQUITETURA.md`, `docs/RELEASE.md`, `docs/DEPENDENCIAS.md` e 2 ADRs.
+
+### Alterado
+
+- Vite 8.4.1 (Rolldown) com `codeSplitting`: o grupo `preload-helper` vem
+  antes de `jspdf` para o helper não ser arrastado para o chunk de export.
+- Vitest 5.1.2, `@vitejs/plugin-react` 6.3.1, Playwright 1.65.2.
+- Tailwind 4.3.5 (exigido pelo peer do Vite 8), CSS gerado idêntico.
+- `engines.node` passa a `>=22.12.0`.
+- Scripts renomeados para nomes honestos: `typecheck`, `lint`, `verify`,
+  `format:check`, `test:slice`.
+- CI com permissões mínimas por job; deploy não cancelável.
+- PWA com `cleanupOutdatedCaches`, `xlsx`/`jspdf` fora do precache e
+  `export-chunks` em CacheFirst.
+- `leaflet-draw` resolvido por alias estreito no lugar do
+  `shimMissingExports` global.
+- README enxuto (80 linhas) com seção de desenvolvimento; ROADMAP de 201 para
+  ~52 linhas.
+
+### Corrigido
+
+- Comentários enganosos no `vite.config.ts` (mojibake, "EGM2008 para sempre",
+  "plotly").
+- Rota de cache do egm96 documentada como fallback.
+- Guard de bundle que não detectava regressão real: falso positivo por prefixo
+  de nome e nenhuma checagem de `modulepreload`/`sw.js`.
+- `test:slice` que rodava a suíte inteira.
+- `@types/node` restaurado a `^22.14.0`.
+
+### Nota
+
+- 20 dependências diretas subiram dentro dos ranges `^` durante a regeneração
+  do lockfile (react 19.3.1, recharts 3.11.3, eslint 10.16, prettier 3.10.1,
+  typescript-eslint 8.74, entre outras), sem downgrades; 703 testes unitários
+  e 7 e2e verdes.
+
 ## [1.1.0] — 2026-12-02
 
 Migração para o modelo geoidal oficial **hgeoHNOR2025** do IBGE (em vigor desde
