@@ -11,7 +11,7 @@ const BADGE_META = {
   },
   'grade-local': {
     label: 'Grade local',
-    title: 'Ondulação avaliada no navegador com a grade hgeoHNOR2025 (HG25), sem rede.',
+    title: 'Ondulação avaliada no navegador com a grade hgeoHNOR2025 (GEO1), sem rede.',
     accessibleLabel: 'Origem da ondulação: grade local hgeoHNOR2025',
     Icon: HardDrive,
     tone: 'border-emerald-700/40 bg-emerald-50 text-emerald-900 dark:border-ibge-green/50 dark:bg-ibge-green/10 dark:text-emerald-200',

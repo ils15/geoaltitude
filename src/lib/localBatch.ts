@@ -11,7 +11,8 @@
  * memória, `options.grid` evita qualquer I/O.
  */
 import type { HgeoResult, LatLonInput } from './api';
-import { loadHgeohnorGrid, type HgeohnorGridModel } from './hgeohnor2025Grid';
+import type { HgeohnorGridModel } from './hgeohnor2025Grid';
+import { loadHgeohnorGrid } from './hgeohnor2025Loader';
 import { HGEOHNOR2025_GRID_INFO } from './hgeohnor2025GridInfo';
 
 const FORA_GRID = 'fora_grid';

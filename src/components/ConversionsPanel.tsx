@@ -72,14 +72,14 @@ function parseNum(text: string): number | null {
 /**
  * Rótulo textual da fonte a partir de `origem` — o antigo getter `fonte` foi
  * removido de `UndulationResult`. Mantém o texto exibido ("API IBGE" / "grade
- * local (HG25)"), derivado do contrato novo.
+ * local (hgeoHNOR2025 · GEO1)"), derivado do contrato novo.
  */
 function geoidSourceLabel(origem: 'api' | 'grade-local' | undefined, modelo: string | undefined): string | undefined {
   if (!origem) return undefined;
   if (origem === 'api') return 'API IBGE';
   if (modelo?.startsWith('EGM2008')) return 'dados locais (NGA, reamostrado)';
   if (modelo?.startsWith('EGM96')) return 'dados locais (NGA)';
-  return 'grade local (HG25)';
+  return 'grade local (hgeoHNOR2025 · GEO1)';
 }
 
 function ResultRow({

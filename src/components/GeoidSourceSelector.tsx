@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import type { GeoidSource } from '../lib/geoidModels';
-import { loadHgeohnorGrid } from '../lib/hgeohnor2025Grid';
+import { loadHgeohnorGrid } from '../lib/hgeohnor2025Loader';
 import { HGEOHNOR2025_GRID_INFO } from '../lib/hgeohnor2025GridInfo';
 
 type GridStatus = 'idle' | 'loading' | 'ready' | 'error';
