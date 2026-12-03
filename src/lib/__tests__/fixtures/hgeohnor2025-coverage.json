@@ -1,0 +1,1838 @@
+[
+  {
+    "lat": 5.958333,
+    "lon": -74.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.958333,
+    "lon": -59.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.958333,
+    "lon": -53.458333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.958333,
+    "lon": -32.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.875,
+    "lon": -72.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.791667,
+    "lon": -69.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.708333,
+    "lon": -67.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.708333,
+    "lon": -53.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.625,
+    "lon": -64.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.541667,
+    "lon": -62.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.458333,
+    "lon": -59.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.458333,
+    "lon": -56.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.458333,
+    "lon": -52.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.458333,
+    "lon": -49.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.458333,
+    "lon": -47.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.375,
+    "lon": -57.125,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.375,
+    "lon": -51.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.291667,
+    "lon": -54.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.208333,
+    "lon": -54.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.208333,
+    "lon": -52.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.208333,
+    "lon": -41.125,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.125,
+    "lon": -49.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.125,
+    "lon": -49.458333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 5.041667,
+    "lon": -46.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.958333,
+    "lon": -52.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.958333,
+    "lon": -44.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.958333,
+    "lon": -34.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.875,
+    "lon": -41.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.791667,
+    "lon": -55.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.791667,
+    "lon": -39.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.708333,
+    "lon": -50.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.708333,
+    "lon": -36.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.625,
+    "lon": -56.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.625,
+    "lon": -34.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.541667,
+    "lon": -53.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.458333,
+    "lon": -74.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.458333,
+    "lon": -51.541667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 4.375,
+    "lon": -56.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.375,
+    "lon": -49.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.291667,
+    "lon": -51.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.125,
+    "lon": -53.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 4.125,
+    "lon": -40.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 3.958333,
+    "lon": -55.125,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 3.875,
+    "lon": -51.125,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 3.791667,
+    "lon": -58.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 3.791667,
+    "lon": -56.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 3.708333,
+    "lon": -49.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 3.541667,
+    "lon": -51.041667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 3.541667,
+    "lon": -50.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 3.541667,
+    "lon": -47.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 3.375,
+    "lon": -50.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 3.291667,
+    "lon": -37.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 3.208333,
+    "lon": -51.958333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 3.208333,
+    "lon": -50.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 3.041667,
+    "lon": -50.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.958333,
+    "lon": -74.458333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.958333,
+    "lon": -54.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.958333,
+    "lon": -52.125,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 2.875,
+    "lon": -50.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.8235,
+    "lon": -60.6758,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": 2.791667,
+    "lon": -65.125,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.791667,
+    "lon": -51.041667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 2.708333,
+    "lon": -49.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.708333,
+    "lon": -42.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.625,
+    "lon": -50.875,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 2.541667,
+    "lon": -70.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.458333,
+    "lon": -54.791667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 2.458333,
+    "lon": -53.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.375,
+    "lon": -60.958333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": 2.375,
+    "lon": -56.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.375,
+    "lon": -53.708333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 2.291667,
+    "lon": -54.375,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 2.208333,
+    "lon": -55.125,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 2.208333,
+    "lon": -50.708333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 2.125,
+    "lon": -66.125,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.125,
+    "lon": -52.041667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 2.125,
+    "lon": -49.125,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.041667,
+    "lon": -57.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 2.041667,
+    "lon": -53.375,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.958333,
+    "lon": -74.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 1.958333,
+    "lon": -54.791667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.958333,
+    "lon": -50.291667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.875,
+    "lon": -71.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 1.875,
+    "lon": -51.958333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.791667,
+    "lon": -53.708333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.708333,
+    "lon": -61.958333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": 1.708333,
+    "lon": -55.541667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.708333,
+    "lon": -51.125,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.708333,
+    "lon": -43.458333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 1.625,
+    "lon": -53.041667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.541667,
+    "lon": -54.958333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.541667,
+    "lon": -50.541667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.458333,
+    "lon": -67.125,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": 1.458333,
+    "lon": -56.875,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": 1.458333,
+    "lon": -52.458333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.375,
+    "lon": -54.375,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.375,
+    "lon": -49.958333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.291667,
+    "lon": -51.875,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.291667,
+    "lon": -46.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 1.208333,
+    "lon": -72.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 1.208333,
+    "lon": -53.791667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.125,
+    "lon": -55.708333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.125,
+    "lon": -51.291667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 1.041667,
+    "lon": -62.958333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": 1.041667,
+    "lon": -53.208333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.958333,
+    "lon": -55.125,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.958333,
+    "lon": -50.708333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.9167,
+    "lon": -29.35,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 0.875,
+    "lon": -52.541667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.875,
+    "lon": -49.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 0.875,
+    "lon": -45.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 0.791667,
+    "lon": -68.041667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": 0.791667,
+    "lon": -54.125,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.708333,
+    "lon": -55.625,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.708333,
+    "lon": -51.208333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.625,
+    "lon": -52.541667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.541667,
+    "lon": -73.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 0.541667,
+    "lon": -53.791667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.458333,
+    "lon": -54.958333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.458333,
+    "lon": -50.541667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.458333,
+    "lon": -45.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 0.375,
+    "lon": -63.875,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": 0.375,
+    "lon": -55.541667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": 0.375,
+    "lon": -51.541667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.291667,
+    "lon": -52.375,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.208333,
+    "lon": -53.125,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.125,
+    "lon": -69.041667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": 0.125,
+    "lon": -53.708333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.041667,
+    "lon": -54.125,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": 0.041667,
+    "lon": -49.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 0.041667,
+    "lon": -43.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": 0.0349,
+    "lon": -51.0694,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -0.041667,
+    "lon": -54.458333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -0.125,
+    "lon": -74.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -0.125,
+    "lon": -54.625,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -0.208333,
+    "lon": -54.625,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -0.291667,
+    "lon": -64.875,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -0.291667,
+    "lon": -54.541667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -0.291667,
+    "lon": -50.125,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -0.375,
+    "lon": -54.291667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -0.375,
+    "lon": -36.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -0.458333,
+    "lon": -53.958333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -0.541667,
+    "lon": -73.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -0.541667,
+    "lon": -70.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -0.541667,
+    "lon": -53.375,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -0.541667,
+    "lon": -49.208333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -0.625,
+    "lon": -52.625,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -0.708333,
+    "lon": -60.708333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -0.708333,
+    "lon": -51.625,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -0.791667,
+    "lon": -50.291667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -0.875,
+    "lon": -53.458333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -0.875,
+    "lon": -36.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -0.958333,
+    "lon": -65.875,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -0.958333,
+    "lon": -51.791667,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -1.041667,
+    "lon": -55.791667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -1.125,
+    "lon": -52.208333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -1.208333,
+    "lon": -71.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -1.208333,
+    "lon": -54.125,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -1.291667,
+    "lon": -51.875,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -1.375,
+    "lon": -61.708333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -1.375,
+    "lon": -51.708333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -1.4558,
+    "lon": -48.4902,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -1.458333,
+    "lon": -40.125,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -1.541667,
+    "lon": -53.375,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -1.625,
+    "lon": -66.875,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -1.625,
+    "lon": -52.708333,
+    "coverage": "SANTANA",
+    "modelo": "hgeoHNOR2025_SANTANA"
+  },
+  {
+    "lat": -1.708333,
+    "lon": -55.041667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -1.791667,
+    "lon": -50.041667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -1.875,
+    "lon": -72.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -1.958333,
+    "lon": -53.041667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -2.041667,
+    "lon": -62.708333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -2.041667,
+    "lon": -37.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -2.125,
+    "lon": -56.041667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -2.208333,
+    "lon": -51.041667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -2.291667,
+    "lon": -67.875,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -2.375,
+    "lon": -54.041667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -2.458333,
+    "lon": -56.958333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -2.458333,
+    "lon": -52.958333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -2.458333,
+    "lon": -49.041667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -2.541667,
+    "lon": -73.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -2.708333,
+    "lon": -63.708333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -2.708333,
+    "lon": -37.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -2.958333,
+    "lon": -68.875,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -3.119,
+    "lon": -60.0217,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -3.125,
+    "lon": -74.458333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -3.208333,
+    "lon": -74.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -3.375,
+    "lon": -64.708333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -3.625,
+    "lon": -69.791667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -3.708333,
+    "lon": -35.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -3.791667,
+    "lon": -60.458333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -3.8576,
+    "lon": -32.4297,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -3.8653,
+    "lon": -33.8092,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -4.041667,
+    "lon": -65.625,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -4.291667,
+    "lon": -70.791667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -4.458333,
+    "lon": -61.458333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -4.708333,
+    "lon": -66.625,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -4.958333,
+    "lon": -71.791667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -5.041667,
+    "lon": -36.541667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -5.125,
+    "lon": -62.458333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -5.375,
+    "lon": -67.625,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -5.625,
+    "lon": -73.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -5.625,
+    "lon": -72.791667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -5.791667,
+    "lon": -63.458333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -6.041667,
+    "lon": -68.625,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -6.291667,
+    "lon": -73.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -6.458333,
+    "lon": -64.458333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -6.708333,
+    "lon": -69.625,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -6.875,
+    "lon": -60.291667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -7.125,
+    "lon": -65.458333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -7.375,
+    "lon": -70.625,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -7.458333,
+    "lon": -34.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -7.541667,
+    "lon": -61.291667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -7.791667,
+    "lon": -66.458333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -8.041667,
+    "lon": -71.541667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -8.208333,
+    "lon": -74.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -8.208333,
+    "lon": -62.208333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -8.458333,
+    "lon": -67.375,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -8.708333,
+    "lon": -72.541667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -8.875,
+    "lon": -63.208333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -9.125,
+    "lon": -68.375,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -9.375,
+    "lon": -73.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -9.541667,
+    "lon": -64.208333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -9.791667,
+    "lon": -69.375,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -9.875,
+    "lon": -35.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -9.958333,
+    "lon": -60.041667,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -10.708333,
+    "lon": -74.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -11.458333,
+    "lon": -34.125,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -12.791667,
+    "lon": -35.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -13.208333,
+    "lon": -73.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -13.875,
+    "lon": -33.458333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -14.958333,
+    "lon": -33.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -15.791667,
+    "lon": -74.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -16.041667,
+    "lon": -33.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -16.958333,
+    "lon": -33.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -17.791667,
+    "lon": -33.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -18.291667,
+    "lon": -74.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -18.541667,
+    "lon": -32.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -19.375,
+    "lon": -59.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -20.125,
+    "lon": -58.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -20.5059,
+    "lon": -29.3208,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -20.791667,
+    "lon": -73.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -20.791667,
+    "lon": -32.458333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -21.541667,
+    "lon": -40.958333,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -22.208333,
+    "lon": -40.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -22.708333,
+    "lon": -33.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -23.208333,
+    "lon": -35.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -23.375,
+    "lon": -74.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -23.55,
+    "lon": -46.63,
+    "coverage": "IMBITUBA",
+    "modelo": "hgeoHNOR2025_IMBITUBA"
+  },
+  {
+    "lat": -23.708333,
+    "lon": -59.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -24.041667,
+    "lon": -33.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -24.458333,
+    "lon": -45.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -24.791667,
+    "lon": -39.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -25.125,
+    "lon": -34.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -25.541667,
+    "lon": -58.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -25.875,
+    "lon": -74.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -25.875,
+    "lon": -56.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -26.208333,
+    "lon": -57.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -26.541667,
+    "lon": -58.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -26.875,
+    "lon": -59.458333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -27.208333,
+    "lon": -59.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -27.541667,
+    "lon": -57.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -27.875,
+    "lon": -46.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -28.208333,
+    "lon": -40.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -28.458333,
+    "lon": -74.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -28.541667,
+    "lon": -32.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -28.958333,
+    "lon": -46.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -29.291667,
+    "lon": -39.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -29.625,
+    "lon": -33.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -30.041667,
+    "lon": -46.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -30.375,
+    "lon": -40.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -30.708333,
+    "lon": -38.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -30.958333,
+    "lon": -74.458333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -31.041667,
+    "lon": -39.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -31.375,
+    "lon": -43.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -31.708333,
+    "lon": -55.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -31.958333,
+    "lon": -38.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -32.291667,
+    "lon": -54.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -32.541667,
+    "lon": -42.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -32.791667,
+    "lon": -34.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -33.125,
+    "lon": -52.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -33.375,
+    "lon": -43.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -33.458333,
+    "lon": -73.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -33.625,
+    "lon": -72.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -33.625,
+    "lon": -35.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -33.708333,
+    "lon": -70.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -33.791667,
+    "lon": -67.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -33.875,
+    "lon": -65.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -33.958333,
+    "lon": -62.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -33.958333,
+    "lon": -57.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.041667,
+    "lon": -60.125,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.125,
+    "lon": -57.541667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.208333,
+    "lon": -54.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.208333,
+    "lon": -50.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.291667,
+    "lon": -52.458333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.375,
+    "lon": -49.875,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.458333,
+    "lon": -47.375,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.458333,
+    "lon": -44.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.541667,
+    "lon": -44.791667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.625,
+    "lon": -42.208333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.708333,
+    "lon": -39.708333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.708333,
+    "lon": -38.291667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.791667,
+    "lon": -37.125,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.875,
+    "lon": -34.625,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.958333,
+    "lon": -74.958333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.958333,
+    "lon": -54.458333,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  },
+  {
+    "lat": -34.958333,
+    "lon": -32.041667,
+    "coverage": "fora",
+    "modelo": "fora_grid"
+  }
+]

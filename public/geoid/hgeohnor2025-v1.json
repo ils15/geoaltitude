@@ -1,0 +1,160 @@
+{
+  "gradeVersao": "2025-v1",
+  "arquivo": "hgeohnor2025-v1.bin",
+  "bytes": 1349568,
+  "sha256": "30890a6c2a527cf53dadf8e7b93fc1edba517e39e4437c34c39ada374abe73de",
+  "formato": {
+    "magic": "HG25",
+    "formatVersion": 1,
+    "headerBytes": 32,
+    "gridDescBytes": 60,
+    "byteOrder": "little-endian",
+    "zeta": "float32 (m)",
+    "sigma": "uint8 (cm)",
+    "cobertura": "bitmap ceil(w*h/8) B, bit 1 = nó válido, LSB primeiro",
+    "orientacao": "linha 0 = lat0 (sul), coluna 0 = lon0 (oeste)",
+    "gridCount": 2
+  },
+  "modeloData": "2026-11-30",
+  "sondagemEm": "2026-12-03T12:02:40.123Z",
+  "reqmCm": 5.58,
+  "estacoes": 1262,
+  "geradoEm": "2026-12-03T12:12:36.636Z",
+  "grids": [
+    {
+      "chave": "IMBI5",
+      "id": "IMBI",
+      "modelo": "hgeoHNOR2025_IMBITUBA",
+      "classeValida": "IMBITUBA",
+      "width": 516,
+      "height": 492,
+      "lat0": -34.958333,
+      "lon0": -74.958333,
+      "lat1": 5.958333,
+      "lon1": -32.041667,
+      "latStep": 0.083333331976,
+      "lonStep": 0.083333332039,
+      "nos": 253872,
+      "nosValidos": 101760,
+      "contagemPorClasse": {
+        "IMBITUBA": 101760,
+        "SANTANA": 3130,
+        "fora": 148982,
+        "unclassified": 0
+      },
+      "cobertura": 0.400832
+    },
+    {
+      "chave": "SANT2",
+      "id": "SANT",
+      "modelo": "hgeoHNOR2025_SANTANA",
+      "classeValida": "SANTANA",
+      "width": 96,
+      "height": 96,
+      "lat0": -2.458333,
+      "lon0": -56.958333,
+      "lat1": 5.458333,
+      "lon1": -49.041667,
+      "latStep": 0.083333326316,
+      "lonStep": 0.083333326316,
+      "nos": 9216,
+      "nosValidos": 3130,
+      "contagemPorClasse": {
+        "IMBITUBA": 2556,
+        "SANTANA": 3130,
+        "fora": 3530,
+        "unclassified": 0
+      },
+      "cobertura": 0.339627
+    }
+  ],
+  "poligono": {
+    "vertices": 7,
+    "bytes": 116,
+    "coordenadas": [
+      {
+        "lon": -49.76,
+        "lat": 4.74
+      },
+      {
+        "lon": -49.76,
+        "lat": 1
+      },
+      {
+        "lon": -50.5,
+        "lat": -0.48
+      },
+      {
+        "lon": -52,
+        "lat": -1.49
+      },
+      {
+        "lon": -52.99,
+        "lat": -1.7
+      },
+      {
+        "lon": -56.2,
+        "lat": 1
+      },
+      {
+        "lon": -56.2,
+        "lat": 4.74
+      }
+    ]
+  },
+  "meta": {
+    "gradeVersao": "2025-v1",
+    "modeloData": "2026-11-30",
+    "sondagemEm": "2026-12-03T12:02:40.123Z",
+    "fontes": [
+      {
+        "nome": "hgeoHNOR2025_grades_IMBITUBA.zip",
+        "url": "https://geoftp.ibge.gov.br/modelos_digitais_de_superficie/modelo_de_ondulacao_geoidal/hgeoHNOR2025/grades_hgeoHNOR2025/hgeoHNOR2025_grades_IMBITUBA.zip",
+        "sha256": "e50863a78d2042c403156bd6185275ff3901aee3b2dceb75a0a103299d402c6a"
+      },
+      {
+        "nome": "hgeoHNOR2025_grades_SANTANA.zip",
+        "url": "https://geoftp.ibge.gov.br/modelos_digitais_de_superficie/modelo_de_ondulacao_geoidal/hgeoHNOR2025/grades_hgeoHNOR2025/hgeoHNOR2025_grades_SANTANA.zip",
+        "sha256": "28f1902e22dc6581da8157c939971c8da543132193df8575fad68343f59153a3"
+      },
+      {
+        "nome": "hgeoHNOR2025_poligono_SANTANA.zip",
+        "url": "https://geoftp.ibge.gov.br/modelos_digitais_de_superficie/modelo_de_ondulacao_geoidal/hgeoHNOR2025/grades_hgeoHNOR2025/hgeoHNOR2025_poligono_SANTANA.zip",
+        "sha256": "371b041593aba9dd29a255837cda289ace6d3f0b28a7c439c318df773735a845"
+      }
+    ],
+    "reqmCm": 5.58,
+    "estacoes": 1262
+  },
+  "origem": {
+    "IMBI5": {
+      "file": "hgeoHNOR2025_grades_IMBITUBA.zip",
+      "url": "https://geoftp.ibge.gov.br/modelos_digitais_de_superficie/modelo_de_ondulacao_geoidal/hgeoHNOR2025/grades_hgeoHNOR2025/hgeoHNOR2025_grades_IMBITUBA.zip",
+      "bytes": 2407110,
+      "sha256": "e50863a78d2042c403156bd6185275ff3901aee3b2dceb75a0a103299d402c6a"
+    },
+    "SANT2": {
+      "file": "hgeoHNOR2025_grades_SANTANA.zip",
+      "url": "https://geoftp.ibge.gov.br/modelos_digitais_de_superficie/modelo_de_ondulacao_geoidal/hgeoHNOR2025/grades_hgeoHNOR2025/hgeoHNOR2025_grades_SANTANA.zip",
+      "bytes": 77633,
+      "sha256": "28f1902e22dc6581da8157c939971c8da543132193df8575fad68343f59153a3"
+    },
+    "POLIGONO": {
+      "file": "hgeoHNOR2025_poligono_SANTANA.zip",
+      "url": "https://geoftp.ibge.gov.br/modelos_digitais_de_superficie/modelo_de_ondulacao_geoidal/hgeoHNOR2025/grades_hgeoHNOR2025/hgeoHNOR2025_poligono_SANTANA.zip",
+      "bytes": 216,
+      "sha256": "371b041593aba9dd29a255837cda289ace6d3f0b28a7c439c318df773735a845"
+    }
+  },
+  "tamanhos": {
+    "cabecalho": 32,
+    "descritores": 120,
+    "zeta": 1052352,
+    "sigma": 263088,
+    "mascara": 32886,
+    "poligono": 116,
+    "meta": 972,
+    "padding": 2,
+    "total": 1349568
+  }
+}

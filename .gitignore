@@ -12,5 +12,6 @@ blob-report/
 .eslintcache
 .DS_Store
 *.log
+scripts/.cache/
 .env*
 !.env.example
