@@ -28,6 +28,7 @@
  *
  * Este módulo é puro (sem I/O), exceto pelo carregador `loadHgeohnorGrid`.
  */
+import { computeUniformGridSpline, evaluateUniformGridSpline, type UniformGridSpline } from './geoidSpline';
 import { HGEOHNOR2025_GRID_INFO } from './hgeohnor2025GridInfo';
 import { pointInRing, type HgeohnorPoint, type HgeohnorRing } from './hgeohnorPolygon';
 
@@ -216,180 +217,6 @@ function cellFor(grid: HgeohnorGridDescriptor, position: FractionalPosition): Ce
   };
 }
 
-/** Coeficientes da spline bicúbica global de uma grade. */
-interface GridSpline {
-  /** Segunda derivada em longitude, por nó (`row * width + col`). */
-  readonly mlon: Float32Array;
-  /** Segunda derivada em latitude, por nó. */
-  readonly mlat: Float32Array;
-  /** Derivada cruzada (lon², lat²), por nó. */
-  readonly mlatlon: Float32Array;
-}
-
-/**
- * Segundas derivadas de uma spline cúbica interpolante em malha uniforme,
- * com condição not-a-knot (a mesma de `RectBivariateSpline`/NR para
- * interpolação). `values` tem `count` amostras; o retorno tem o mesmo
- * comprimento, na mesma unidade de `values` por índice².
- */
-function solveSecondDerivatives(values: Float64Array, count: number): Float64Array {
-  const second = new Float64Array(count);
-  if (count < 3) return second;
-  const rhs = (index: number) => 6 * (values[index - 1] - 2 * values[index] + values[index + 1]);
-
-  // not-a-knot: as terceiras derivadas são contínuas em x1 e x_{n-2}, o que
-  // elimina as segundas derivadas das duas extremidades do sistema.
-  second[1] = values[0] - 2 * values[1] + values[2];
-  second[count - 2] = values[count - 3] - 2 * values[count - 2] + values[count - 1];
-
-  const size = count - 4;
-  if (size > 0) {
-    const upper = new Float64Array(size);
-    const transformed = new Float64Array(size);
-    for (let k = 0; k < size; k += 1) {
-      const index = k + 2;
-      const denominator = k === 0 ? 4 : 4 - upper[k - 1];
-      upper[k] = 1 / denominator;
-      const previous = k === 0 ? second[1] : transformed[k - 1];
-      const boundary = k === size - 1 ? second[count - 2] : 0;
-      transformed[k] = (rhs(index) - previous - boundary) / denominator;
-    }
-    for (let k = size - 1; k >= 0; k -= 1) {
-      const index = k + 2;
-      second[index] = transformed[k] - (k === size - 1 ? 0 : upper[k] * second[index + 1]);
-    }
-  }
-
-  // Recupera as extremidades a partir da própria condição not-a-knot.
-  if (count >= 4) {
-    second[0] = 2 * second[1] - second[2];
-    second[count - 1] = 2 * second[count - 2] - second[count - 3];
-  }
-  return second;
-}
-
-/**
- * Deriva os coeficientes da spline global de uma grade.
- *
- * Ordem: ζ em Float32 → segundas derivadas em longitude (por linha) → em
- * latitude (por coluna) → derivada cruzada (segunda derivada em longitude das
- * linhas de `mlat`). A malha é regular, então o sistema é tridiagonal e o custo
- * é O(nós).
- */
-function computeSpline(grid: HgeohnorGridDescriptor, view: DataView): GridSpline {
-  const { width, height, nodes, zetaOffset } = grid;
-  const mlon = new Float32Array(nodes);
-  const mlat = new Float32Array(nodes);
-  const mlatlon = new Float32Array(nodes);
-  const column = new Float64Array(Math.max(width, height));
-
-  if (width < 3 || height < 3) {
-    // Malha degenerada (não ocorre nas grades oficiais): ζ constante.
-    return { mlon, mlat, mlatlon };
-  }
-
-  for (let row = 0; row < height; row += 1) {
-    const base = row * width;
-    for (let col = 0; col < width; col += 1) {
-      column[col] = view.getFloat32(zetaOffset + (base + col) * 4, true);
-    }
-    const second = solveSecondDerivatives(column, width);
-    for (let col = 0; col < width; col += 1) mlon[base + col] = second[col];
-  }
-
-  for (let col = 0; col < width; col += 1) {
-    for (let row = 0; row < height; row += 1) {
-      column[row] = view.getFloat32(zetaOffset + (row * width + col) * 4, true);
-    }
-    const second = solveSecondDerivatives(column, height);
-    for (let row = 0; row < height; row += 1) mlat[row * width + col] = second[row];
-  }
-
-  for (let row = 0; row < height; row += 1) {
-    const base = row * width;
-    for (let col = 0; col < width; col += 1) column[col] = mlat[base + col];
-    const second = solveSecondDerivatives(column, width);
-    for (let col = 0; col < width; col += 1) mlatlon[base + col] = second[col];
-  }
-
-  return { mlon, mlat, mlatlon };
-}
-
-/**
- * ζ no ponto pela spline bicúbica global. A posição já vem presa ao retângulo
- * da grade; o estêncil é sempre o completo (a máscara não participa daqui).
- */
-function zetaAt(
-  grid: HgeohnorGridDescriptor,
-  spline: GridSpline,
-  view: DataView,
-  position: FractionalPosition
-): number {
-  const { width, height } = grid;
-  const col = Math.min(Math.floor(position.fx), width - 2);
-  const row = Math.min(Math.floor(position.fy), height - 2);
-  const tx = position.fx - col;
-  const ty = position.fy - row;
-
-  if (col < 0 || row < 0) {
-    // grades com menos de 2 nós no eixo: usa o único nó existente
-    const index = clampIndex(row, height - 1) * width + clampIndex(col, width - 1);
-    return view.getFloat32(grid.zetaOffset + index * 4, true);
-  }
-
-  const lx0 = 1 - tx;
-  const qx0 = (lx0 * lx0 * lx0 - lx0) / 6;
-  const qx1 = (tx * tx * tx - tx) / 6;
-  const ly0 = 1 - ty;
-  const qy0 = (ly0 * ly0 * ly0 - ly0) / 6;
-  const qy1 = (ty * ty * ty - ty) / 6;
-
-  const index00 = row * width + col;
-  const index01 = index00 + 1;
-  const index10 = index00 + width;
-  const index11 = index10 + 1;
-
-  const zetaOffset = grid.zetaOffset;
-  const v00 = view.getFloat32(zetaOffset + index00 * 4, true);
-  const v01 = view.getFloat32(zetaOffset + index01 * 4, true);
-  const v10 = view.getFloat32(zetaOffset + index10 * 4, true);
-  const v11 = view.getFloat32(zetaOffset + index11 * 4, true);
-
-  const m00 = spline.mlon[index00];
-  const m01 = spline.mlon[index01];
-  const m10 = spline.mlon[index10];
-  const m11 = spline.mlon[index11];
-
-  const n00 = spline.mlat[index00];
-  const n01 = spline.mlat[index01];
-  const n10 = spline.mlat[index10];
-  const n11 = spline.mlat[index11];
-
-  const c00 = spline.mlatlon[index00];
-  const c01 = spline.mlatlon[index01];
-  const c10 = spline.mlatlon[index10];
-  const c11 = spline.mlatlon[index11];
-
-  return (
-    v00 * lx0 * ly0 +
-    v01 * tx * ly0 +
-    v10 * lx0 * ty +
-    v11 * tx * ty +
-    m00 * qx0 * ly0 +
-    m01 * qx1 * ly0 +
-    m10 * qx0 * ty +
-    m11 * qx1 * ty +
-    n00 * lx0 * qy0 +
-    n01 * tx * qy0 +
-    n10 * lx0 * qy1 +
-    n11 * tx * qy1 +
-    c00 * qx0 * qy0 +
-    c01 * qx1 * qy0 +
-    c10 * qx0 * qy1 +
-    c11 * qx1 * qy1
-  );
-}
-
 /** σ conservador: máximo dos quatro nós da célula (ou dos nós válidos do estêncil). */
 function sigmaAt(grid: HgeohnorGridDescriptor, view: DataView, position: FractionalPosition): number | null {
   const cell = cellFor(grid, position);
@@ -564,11 +391,13 @@ export function parseHgeohnorGrid(buffer: ArrayBuffer): HgeohnorGridModel {
 
   // Coeficientes da spline são caros de montar (O(nós)) e não mudam: calcula
   // no primeiro `sample()` de cada grade e reaproveita.
-  const splineCache = new Map<string, GridSpline>();
-  function splineFor(grid: HgeohnorGridDescriptor): GridSpline {
+  const splineCache = new Map<string, UniformGridSpline>();
+  function splineFor(grid: HgeohnorGridDescriptor): UniformGridSpline {
     let spline = splineCache.get(grid.id);
     if (!spline) {
-      spline = computeSpline(grid, view);
+      spline = computeUniformGridSpline(grid.width, grid.height, (index) =>
+        view.getFloat32(grid.zetaOffset + index * 4, true)
+      );
       splineCache.set(grid.id, spline);
     }
     return spline;
@@ -613,7 +442,14 @@ export function parseHgeohnorGrid(buffer: ArrayBuffer): HgeohnorGridModel {
       const target = targetAt(lat, lon);
       if (!target) return null;
 
-      const zeta = zetaAt(target.grid, splineFor(target.grid), view, target.position);
+      const zeta = evaluateUniformGridSpline(
+        splineFor(target.grid),
+        target.grid.width,
+        target.grid.height,
+        (index) => view.getFloat32(target.grid.zetaOffset + index * 4, true),
+        target.position.fx,
+        target.position.fy
+      );
       const sigma = sigmaAt(target.grid, view, target.position);
       if (sigma === null) return null;
 
