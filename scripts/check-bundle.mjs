@@ -28,8 +28,20 @@
  *   k) `dist/sw.js` precachear `novidades.html` (é gerada depois do manifest do
  *      Workbox; precacheá-la custaria o install para todos e revisão instável).
  *
+ *   Grade HG25 offline
+ *   l) `dist/geoid/hgeohnor2025-v1.bin` faltar, divergir de `bytes`/`sha256` do
+ *      manifesto `geoid/hgeohnor2025-v1.json`, ou passar de 2 MiB;
+ *   m) a grade HG25 não estiver no precache de `dist/sw.js` (o app não abre offline
+ *      com `fetch('geoid/hgeohnor2025-v1.bin')`) ou faltar a rota de segurança
+ *      `hgeohnor2025-grid`;
+ *   n) `egm2008-10.bin` (4,7 MB) entrar no precache — o teto de 4 MiB esconderia
+ *      a regressão até o próximo visitante pagar o download;
+ *   o) o precache total (somatório dos arquivos referenciados por `dist/sw.js`
+ *      em disco) passar de 7 MiB — instalação offline cresce sem limite.
+ *
  * Uso: node scripts/check-bundle.mjs [--dir=dist]
  */
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,7 +53,20 @@ const LIMITS = {
   entry: 2.5 * MB,
   egm96: 3.2 * MB,
   total: 7.5 * MB,
+  /** Teto do precache total instalado pelo service worker. */
+  precacheTotal: 7 * MB,
 };
+
+/** Grade HG25: binário, manifesto e teto de 2 MiB por arquivo precacheado. */
+const HG25 = {
+  bin: 'geoid/hgeohnor2025-v1.bin',
+  manifest: 'geoid/hgeohnor2025-v1.json',
+  cacheName: 'hgeohnor2025-grid',
+  maxBytes: 2 * MB,
+};
+
+/** Grade global pesada que deve ficar FORA do precache (rota `egm2008-grid`). */
+const EGM2008_BIN = 'egm2008-10.bin';
 
 /** Hash emitido pelo bundler: 8 caracteres base64-url. */
 const H = '[A-Za-z0-9_-]{8}';
@@ -188,15 +213,18 @@ if (entry) {
 
 const swPath = join(distDir, 'sw.js');
 /** URLs no precache do Workbox (`precacheAndRoute([{url:"...",revision:...}, …])`). */
+let precacheUrls = [];
 let precache = [];
+let swSource = '';
 if (!existsSync(swPath)) {
   failures.push('dist/sw.js ausente — PWA/service worker não foi gerado');
 } else {
-  const sw = readFileSync(swPath, 'utf8');
+  const sw = (swSource = readFileSync(swPath, 'utf8'));
   const start = sw.indexOf('precacheAndRoute([');
   const end = start === -1 ? -1 : sw.indexOf('],', start);
   const precacheSection = start === -1 ? '' : sw.slice(start, end === -1 ? undefined : end);
-  precache = [...precacheSection.matchAll(/\{url:"([^"]+)"/g)].map((m) => m[1]).map((u) => basename(u));
+  precacheUrls = [...precacheSection.matchAll(/\{url:"([^"]+)"/g)].map((m) => m[1]);
+  precache = precacheUrls.map((u) => basename(u));
 
   for (const label of PRECACHED_CHUNKS) {
     if (!precache.some((n) => CHUNKS[label].test(n)))
@@ -239,6 +267,51 @@ if (!existsSync(swPath)) {
     if (!precache.includes(imported))
       failures.push(`import estático do entry \`${imported}\` não está no precache de dist/sw.js`);
   }
+
+  // ------------------------------------------------ grade HG25 (offline)
+  const relUrl = (u) => u.replace(/^\//, '').split('?')[0];
+  if (!precacheUrls.some((u) => relUrl(u) === HG25.bin))
+    failures.push(`dist/sw.js não precacheia \`${HG25.bin}\` (o app não abre offline com a grade HG25)`);
+
+  if (!sw.includes(HG25.cacheName))
+    failures.push(
+      `dist/sw.js não registra a rota \`${HG25.cacheName}\` (a grade HG25 ficaria sem fallback CacheFirst fora do precache)`
+    );
+
+  // O EGM2008 (4,7 MB) tem rota própria; entrar no precache onera o install e o
+  // teto de 4 MiB mascararia a regressão até o próximo visitante pagar a conta.
+  if (precache.some((n) => n === EGM2008_BIN))
+    failures.push(`dist/sw.js precacheia \`${EGM2008_BIN}\` (4,7 MB; deve ficar sob demanda na rota egm2008-grid)`);
+}
+
+// ------------------------------------------ integridade da grade HG25 em dist
+
+const hg25BinPath = join(distDir, HG25.bin);
+const hg25ManifestPath = join(distDir, HG25.manifest);
+let hg25Bytes = 0;
+if (!existsSync(hg25BinPath)) {
+  failures.push(`${HG25.bin} ausente em dist — a grade offline não foi copiada para o build`);
+} else {
+  hg25Bytes = statSync(hg25BinPath).size;
+  if (hg25Bytes > HG25.maxBytes)
+    failures.push(`${HG25.bin} tem ${mb(hg25Bytes)} (limite por arquivo ${mb(HG25.maxBytes)})`);
+
+  if (!existsSync(hg25ManifestPath)) {
+    failures.push(`${HG25.manifest} ausente em dist — não é possível conferir bytes/sha256 da grade`);
+  } else {
+    let manifest;
+    try {
+      manifest = JSON.parse(readFileSync(hg25ManifestPath, 'utf8'));
+    } catch {
+      failures.push(`${HG25.manifest} inválido (não é JSON)`);
+    }
+    if (manifest) {
+      if (manifest.bytes !== hg25Bytes)
+        failures.push(`${HG25.bin}: ${hg25Bytes} B no dist ≠ ${manifest.bytes} B do manifesto`);
+      const sha256 = createHash('sha256').update(readFileSync(hg25BinPath)).digest('hex');
+      if (manifest.sha256 !== sha256) failures.push(`${HG25.bin}: sha256 ${sha256} ≠ ${manifest.sha256} do manifesto`);
+    }
+  }
 }
 
 // ------------------------------------------------------------------- relatório
@@ -261,7 +334,38 @@ console.log(
     return `${label}=${hit ? kb(hit.size) : 'AUSENTE'}`;
   }).join('  ')}\n`
 );
-if (precache.length > 0) console.log(`Precache (${precache.length} entradas): ${list(precache)}\n`);
+// ---------------------------------------------- relatório do precache / HG25
+
+let precacheBytes = 0;
+const precacheMissing = [];
+const uniquePrecacheUrls = [...new Set(precacheUrls)];
+for (const u of uniquePrecacheUrls) {
+  const p = join(distDir, u.replace(/^\//, '').split('?')[0]);
+  if (existsSync(p)) precacheBytes += statSync(p).size;
+  else precacheMissing.push(u);
+}
+if (precacheMissing.length > 0)
+  failures.push(`precache referencia arquivo(s) ausente(s) em dist: ${list(precacheMissing)}`);
+
+// O precache é o custo de instalação de todo visitante: sem teto, uma grade
+// nova entra no SW e ninguém percebe até o download crescer.
+if (precacheBytes > LIMITS.precacheTotal)
+  failures.push(`precache total ${mb(precacheBytes)} (limite ${mb(LIMITS.precacheTotal)})`);
+
+if (precache.length > 0)
+  console.log(
+    `Precache (${precache.length} entradas, ${uniquePrecacheUrls.length} URLs únicas, ${mb(precacheBytes)} em disco, limite ${mb(LIMITS.precacheTotal)}): ${list(precache)}\n`
+  );
+
+if (hg25Bytes > 0) {
+  const hg25Precached = precacheUrls.some((u) => u.replace(/^\//, '').split('?')[0] === HG25.bin);
+  console.log(
+    `Grade HG25: \`${HG25.bin}\` ${mb(hg25Bytes)} (teto ${mb(HG25.maxBytes)}), ` +
+      `precache=${hg25Precached ? 'sim' : 'NÃO'}, ` +
+      `rota=${swSource.includes(HG25.cacheName) ? 'sim' : 'NÃO'}, ` +
+      `\`${EGM2008_BIN}\` no precache=${precache.includes(EGM2008_BIN) ? 'SIM' : 'não'}\n`
+  );
+}
 
 if (failures.length > 0) {
   console.error('check-bundle: orçamento/invariantes quebrados');

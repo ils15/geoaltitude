@@ -117,6 +117,14 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        // `includeAssets` resolve a partir de `public/` e entra no precache com
+        // `revision` calculada pelo hash do conteúdo. É por aqui que a grade HG25
+        // (~1,29 MiB) entra no install: sem rede, o `fetch('geoid/hgeohnor2025-v1.bin')`
+        // do modo offline precisa resolver do cache. NÃO incluímos `.bin` no
+        // `globPatterns` genérico de propósito: isso arrastaria `egm2008-10.bin`
+        // (4,7 MB), que passaria do teto de 4 MiB e oneraria todo install sem ser
+        // necessário na abertura — o EGM2008 continua sob demanda pela rota
+        // `egm2008-grid` (CacheFirst). Ver `scripts/check-bundle.mjs` para o guard.
         includeAssets: [
           'favicon.svg',
           'icon-192.png',
@@ -124,6 +132,7 @@ export default defineConfig(() => {
           'maskable-512.png',
           'privacidade.html',
           'exemplos/geoalt_demo.csv',
+          'geoid/hgeohnor2025-v1.bin',
         ],
         manifest: {
           name: 'OpenGeoaltitude',
@@ -209,6 +218,18 @@ export default defineConfig(() => {
               urlPattern: /geoid\/egm2008-10\.bin$/,
               handler: 'CacheFirst',
               options: { cacheName: 'egm2008-grid', expiration: { maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 365 } },
+            },
+            {
+              // Grade HG25 (hgeoHNOR2025): JÁ entra no precache no install (ver
+              // `includeAssets`); esta rota é a rede de segurança se o precache
+              // falhar/expirar ou se surgir uma versão nova (`v2`) ainda não
+              // instalada. O nome é versionado, então o cache não mistura versões.
+              urlPattern: /geoid\/hgeohnor2025-v\d+\.bin$/,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'hgeohnor2025-grid',
+                expiration: { maxEntries: 2, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              },
             },
             {
               urlPattern: /^https:\/\/api\.open-meteo\.com\/v1\/elevation.*/,

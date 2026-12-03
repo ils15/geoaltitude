@@ -43,6 +43,8 @@ jobs:
         run: npm run check:bundle
       - name: Instalar Chromium do Playwright
         run: npx playwright install --with-deps chromium
+      - name: E2E offline da grade HG25 (build + preview, service worker)
+        run: npm run test:e2e:offline
       - name: E2E de navegação offline (build + preview)
         run: npm run test:e2e:preview
       - id: ref
