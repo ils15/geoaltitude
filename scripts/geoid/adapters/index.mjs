@@ -94,7 +94,7 @@ export function selfTest({ only = null } = {}) {
       }
       let parsed;
       try {
-        const meta = { ...(adapter.meta ?? {}) };
+        const meta = { ...(adapter.meta ?? {}), ...(fixture.meta ?? {}) };
         if (fixture.sigmaFile) meta.sigma = join(FIXTURES_DIR, fixture.sigmaFile);
         parsed = adapter.parse({ path: fixturePath, meta });
       } catch (error) {

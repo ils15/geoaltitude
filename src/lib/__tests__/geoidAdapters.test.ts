@@ -325,7 +325,7 @@ describe('canários', () => {
   it('todos os canários de todos os fixtures passam', () => {
     const report = adapters.selfTest();
     expect(report.rows.filter((row) => !row.ok)).toEqual([]);
-    expect(report.total).toBe(28);
+    expect(report.total).toBe(33);
     expect(report.passed).toBe(report.total);
   });
 
@@ -373,6 +373,55 @@ describe('detect não confunde formatos', () => {
   });
 });
 
+describe('NTv2 — convenção de longitude e unidade', () => {
+  it('aceita oeste positivo (GA) e normaliza para a mesma grade do leste positivo', () => {
+    const adapter = adapterById('ntv2');
+    const east = adapter.parse({ buffer: readFixture('ntv2-tiny.gsb'), meta: adapter.meta });
+    const west = adapter.parse({ buffer: readFixture('ntv2-west-tiny.gsb'), meta: adapter.meta });
+    const expected = east.grids[0];
+    const obtained = west.grids[0];
+    expect(obtained.lon0).toBeCloseTo(expected.lon0, 10);
+    expect(obtained.width).toBe(expected.width);
+    expect(obtained.height).toBe(expected.height);
+    expect(obtained.lat0).toBeCloseTo(expected.lat0, 10);
+    expect(obtained.lonStep).toBeCloseTo(expected.lonStep, 10);
+    expect(Array.from(obtained.values)).toEqual(Array.from(expected.values));
+  });
+
+  it('GS_TYPE=SECONDS com unit=metre não aplica a conversão de segundos', () => {
+    const adapter = adapterById('ntv2');
+    const parsed = adapter.parse({
+      buffer: readFixture('ntv2-metre-tiny.gsb'),
+      meta: { ...adapter.meta, ntv2: { unit: 'metre' } },
+    });
+    const grid = parsed.grids[0];
+    expect(grid.values[0]).toBe(1);
+    expect(grid.values[grid.values.length - 1]).toBeCloseTo(9, 5);
+    // Sem band de erro, σ não é fabricado.
+    expect(grid.sigma).toBeNull();
+  });
+
+  it('aceita o registro END de 16 B e rejeita 16 B de lixo', () => {
+    const adapter = adapterById('ntv2');
+    const base = readFixture('ntv2-tiny.gsb');
+    const end = Buffer.alloc(16);
+    end.write('END'.padEnd(8, ' '), 0, 8, 'latin1');
+    const withEnd = Buffer.concat([base, end]);
+    expect(adapter.detect(withEnd)).toBe(true);
+    expect(adapter.parse({ buffer: withEnd, meta: adapter.meta }).grids[0].width).toBe(3);
+
+    const junk = Buffer.alloc(16, 0x41);
+    expectAdapterError(() => adapter.parse({ buffer: Buffer.concat([base, junk]) }), 'layout');
+    expectAdapterError(() => adapter.parse({ buffer: Buffer.concat([base, end, end]) }), 'layout');
+  });
+
+  it('o default arcsecond continua convertendo 1″ → 30,87 m', () => {
+    const adapter = adapterById('ntv2');
+    const parsed = adapter.parse({ buffer: readFixture('ntv2-tiny.gsb'), meta: adapter.meta });
+    expect(parsed.grids[0].values[0]).toBeCloseTo(30.87, 4);
+  });
+});
+
 describe('arquivo truncado × corrompido', () => {
   it('IBGE distingue registro incompleto de CRLF ausente', () => {
     const adapter = adapterById('ibge-asc');
@@ -406,6 +455,13 @@ describe('arquivo truncado × corrompido', () => {
     const corrupt = cloneBuffer(buffer);
     corrupt.writeInt32LE(12, 8);
     expectAdapterError(() => adapter.parse({ buffer: corrupt }), 'layout');
+  });
+
+  it('NTv2 rejeita limites de longitude ambíguos (E = W)', () => {
+    const adapter = adapterById('ntv2');
+    const buffer = cloneBuffer(readFixture('ntv2-west-tiny.gsb'));
+    buffer.writeDoubleLE(0, 176 + 6 * 16 + 8); // E_LONG = W_LONG = 0
+    expectAdapterError(() => adapter.parse({ buffer }), 'layout');
   });
 
   it('BYN distingue linhas faltando de cabeçalho inválido', () => {

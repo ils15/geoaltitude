@@ -108,7 +108,7 @@ function recordText(label, text) {
   return buffer;
 }
 
-function writeNtv2Fixture() {
+function ntv2Records({ rows, cols, eLong, wLong, error }) {
   const header = [
     recordInt('NUM_OREC', 11),
     recordInt('NUM_SREC', 11),
@@ -122,8 +122,6 @@ function writeNtv2Fixture() {
     recordDouble('MAJOR_T', 6378137),
     recordDouble('MINOR_T', 6356752.314),
   ];
-  const rows = 3;
-  const cols = 3;
   const subgrid = [
     recordText('SUB_NAME', 'TEST'),
     recordText('PARENT', 'NONE'),
@@ -131,8 +129,8 @@ function writeNtv2Fixture() {
     recordText('UPDATED', '01012026'),
     recordDouble('S_LAT', -7200), // -2°
     recordDouble('N_LAT', 0), // 0°
-    recordDouble('E_LONG', 7200), // 2°
-    recordDouble('W_LONG', 0), // 0°
+    recordDouble('E_LONG', eLong), // leste positivo: 2°; oeste positivo: -2°
+    recordDouble('W_LONG', wLong),
     recordDouble('LAT_INC', 3600), // 1°
     recordDouble('LONG_INC', 3600), // 1°
     recordInt('GS_COUNT', rows * cols),
@@ -146,12 +144,23 @@ function writeNtv2Fixture() {
       const node = Buffer.alloc(16);
       node.writeFloatLE(latShift, 0);
       node.writeFloatLE(0, 4);
-      node.writeFloatLE(0.01, 8);
+      node.writeFloatLE(error, 8);
       node.writeFloatLE(0, 12);
       data.push(node);
     }
   }
-  writeFileSync(join(DIR, 'ntv2-tiny.gsb'), Buffer.concat([...header, ...subgrid, ...data]));
+  return Buffer.concat([...header, ...subgrid, ...data]);
+}
+
+function writeNtv2Fixture() {
+  const rows = 3;
+  const cols = 3;
+  // Fixture canônico: leste positivo (E_LONG=2°, W_LONG=0°), band em segundos.
+  writeFileSync(join(DIR, 'ntv2-tiny.gsb'), ntv2Records({ rows, cols, eLong: 7200, wLong: 0, error: 0.01 }));
+  // Mesma grade física 0°..2°E escrita em oeste positivo (E_LONG=-2°, W_LONG=0°).
+  writeFileSync(join(DIR, 'ntv2-west-tiny.gsb'), ntv2Records({ rows, cols, eLong: -7200, wLong: 0, error: 0.01 }));
+  // Mesma grade com o band já em metros (`meta.ntv2.unit='metre'`), sem σ.
+  writeFileSync(join(DIR, 'ntv2-metre-tiny.gsb'), ntv2Records({ rows, cols, eLong: 7200, wLong: 0, error: 0 }));
 }
 
 /* ------------------------------------------------------------------ */

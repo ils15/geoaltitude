@@ -54,8 +54,16 @@ Observações que evitam interpretação silenciosa:
 - **GTX não é “inteiro × 1e6”**: o cabeçalho real é `4 × f64 + 2 × i32` big-endian. O comentário
   do driver GDAL é a fonte primária; o adapter rejeita a variante antiga com payload `f64`.
 - **NTv2 não é “valores em metros”**: quando `GS_TYPE = SECONDS`, o primeiro band é deslocamento
-  em segundos de arco. O default converte por `30,87 m/″`; modelos verticais que gravam metros no
-  band (ex.: AUSGeoid2020) pedem `meta.ntv2.unit = 'metre'`.
+  em segundos de arco. O default (`meta.ntv2.unit = 'arcsecond'`, alias legado `'arcsec'`) converte
+  por `30,87 m/″`; modelos verticais que gravam metros no band (ex.: AUSGeoid2020) pedem
+  `meta.ntv2.unit = 'metre'` e a conversão é desligada.
+- **NTv2 tem duas convenções de longitude**: o padrão grava `E_LONG > W_LONG` (leste positivo). A
+  Geoscience Australia grava o AUSGeoid2020 em **oeste positivo**: `E_LONG=-626340` e
+  `W_LONG=-334800` são 174°E e 93°E, então o limite leste é numericamente **menor**. O parser
+  detecta a convenção pela ordem (`E > W` → leste positivo; `W > E` → oeste positivo, negado para
+  voltar a leste positivo), normaliza para `[-180, 180)` e rejeita `E = W` como `layout` em vez de
+  adivinhar. O AUSGeoid2020 ainda traz um registro `END` de 16 B após os nós; ele é aceito como
+  fecho canônico do GSB, e qualquer outro excedente continua rejeitado.
 - **BYN oficial é binário**, não texto. O adapter aceita as duas variantes; o fixture desta fatia
   é texto para manter o layout auditável. O modo texto em linhas (`lat lon v1 … vn`) exige
   `meta.lonStep`, porque o cabeçalho de texto não carrega o passo.
@@ -74,6 +82,8 @@ Fixtures em [`scripts/geoid/__fixtures__/`](../../scripts/geoid/__fixtures__/), 
 | `ibge-macapa-tiny.txt`  | 3×3   | Macapá nó SANT2 `0.041667/−51.041667` → ζ `−22.963`           |
 | `ngs-tiny.bin`          | 4×3   | nós SW/NE e fora da grade                                     |
 | `ntv2-tiny.gsb`         | 3×3   | 1″ → 30,87 m; 9″ → 277,83 m; σ do erro                        |
+| `ntv2-west-tiny.gsb`    | 3×3   | mesma grade com `E_LONG=-7200` (oeste positivo) → idêntica    |
+| `ntv2-metre-tiny.gsb`   | 3×3   | `unit: 'metre'` → 1 m/9 m sem conversão de segundos           |
 | `byn-tiny.byn` / `.bin` | 3×3   | texto: NW/central/SE; binário: SW/NE e fora                   |
 | `gtx-tiny.gtx`          | 3×3   | 1..9 m big-endian e fora                                      |
 | `isg-tiny.txt`          | 3×3   | 1..9 m e fora                                                 |

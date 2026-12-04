@@ -1,0 +1,114 @@
+{
+  "format": "GEO1",
+  "formatVersion": 1,
+  "arquivo": "au-ausgeoid2020.geo1",
+  "bytes": 2053413,
+  "sha256": "f77511627debcb2d61d222449f120d04b3b58b5d146920c558f0e809cffc15b4",
+  "binaryId": "ausgeoid2020",
+  "gradeVersao": "20180201",
+  "status": "candidate",
+  "verification": "fidelity-only",
+  "modelDate": "2018-02-01",
+  "sourceSha256": "aa40b8953d7ed00410f586d94ea00b8e466a1f37c328b60399074a744ca14bdb",
+  "sourceBytes": 247277168,
+  "license": {
+    "id": "CC-BY-4.0",
+    "url": "https://www.ga.gov.au/copyright",
+    "text": "All material on this website is licensed under the Creative Commons Attribution 4.0 International Licence",
+    "redistribution": "verified",
+    "attribution": "© Commonwealth of Australia (Geoscience Australia) 2026"
+  },
+  "modelo": {
+    "id": "ausgeoid2020",
+    "idCompleto": "au-ausgeoid2020",
+    "title": "AUSGeoid2020",
+    "provider": "Geoscience Australia",
+    "licenseId": "CC-BY-4.0",
+    "licenseText": "CC BY 4.0 — © Commonwealth of Australia (Geoscience Australia) 2026",
+    "licenseUrl": "https://www.ga.gov.au/copyright",
+    "attribution": "© Commonwealth of Australia (Geoscience Australia) 2026",
+    "datum": "AHD",
+    "region": "Austrália",
+    "heightType": "LOCAL_DATUM",
+    "quantity": "SEP",
+    "kernel": "BILINEAR",
+    "version": "20180201",
+    "modelDate": 20180201,
+    "retrievedAt": 20261203
+  },
+  "dims": {
+    "models": 1,
+    "gridCount": 1,
+    "nodes": 965925,
+    "width": 1215,
+    "height": 795,
+    "nosValidos": 179586
+  },
+  "buildParams": {
+    "decimation": {
+      "factor": 4,
+      "sourceStepArcmin": 1,
+      "targetStepArcmin": 4,
+      "rule": "mean-valid-4-clamped",
+      "bias": "média 4×4 desloca o valor para o centro da célula a nordeste (+1,5′ lat/lon) e suaviza o recorte; o viés é medido contra o 1′ original e registrado no manifesto, fora do G1"
+    },
+    "quantization": {
+      "dtype": "INT16",
+      "dtypeCode": 1,
+      "scale": 0.01,
+      "unit": "m",
+      "note": "arredonda para centímetro"
+    },
+    "orientation": 0,
+    "mask": "BITMAP — válido onde a célula 4×4 tem ao menos um nó ≠ -999 (mar aberto mascarado)",
+    "seed": "0x415532303230",
+    "samples": 650
+  },
+  "gate": {
+    "id": "G1",
+    "kind": "fidelity",
+    "reference": "fonte AUSGeoid2020 decimada 4′ (não o arquivo 1′ original)",
+    "maxCm": 0.4769,
+    "p95Cm": 0.386,
+    "maxToleranceCm": 1.5,
+    "p95ToleranceCm": 0.8,
+    "randomPoints": 600,
+    "exactNodes": 30,
+    "coastPoints": 20,
+    "maskDiffs": 0,
+    "coastMaskDiffs": 0,
+    "exactMaxCm": 0.462,
+    "randomMaxCm": 0.474,
+    "coastMaxCm": 0.477,
+    "decimationMaxCm": 34.713,
+    "decimationP95Cm": 20.824,
+    "status": "pass"
+  },
+  "gateG2": {
+    "kind": "parity",
+    "status": "not-run",
+    "reason": "sem oráculo independente confirmado (o serviço AUSGeoid da GA não foi exercitado em 2026-12-03)"
+  },
+  "source": {
+    "arquivo": "AUSGeoid2020_20180201.gsb",
+    "url": "https://s3-ap-southeast-2.amazonaws.com/geoid/AUSGeoid/AUSGeoid2020_20180201.gsb",
+    "bytes": 247277168,
+    "sha256": "aa40b8953d7ed00410f586d94ea00b8e466a1f37c328b60399074a744ca14bdb",
+    "convention": "positive-west",
+    "layout": "NTv2/GSB: header 11×16 B, 1 subgrade AUSGEOID 3180×4860 a 60″, band 0 = separação (m), -999 = mar aberto",
+    "header": {
+      "rows": 3180,
+      "cols": 4860,
+      "lat0": -60.983333,
+      "latNorth": -8,
+      "lon0": 93,
+      "lonEast": 173.983333,
+      "latStepArcsec": 60,
+      "lonStepArcsec": 60,
+      "extraBytes": 16,
+      "endRecord": "END"
+    },
+    "nosValidos": 2852944,
+    "nosSentinel": 12601856
+  }
+}

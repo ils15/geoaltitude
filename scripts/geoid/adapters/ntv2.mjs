@@ -27,13 +27,26 @@
  * as linhas varrem de leste para oeste e as linhas vão de sul para norte. O
  * adapter reverte as colunas e entrega `ROW0_SOUTH`/oeste→leste.
  *
- * Conversão para metros: `1″ ≈ 30,87 m` (arco meridiano médio). Modelos como
- * AUSGeoid2020 gravam a ondulação já em metros no primeiro band; nesse caso o
- * chamador passa `meta.ntv2.unit = 'metre'`. O default segue a especificação
- * (`SECONDS`), para que uma grade horizontal não seja aplicada como vertical
- * por engano. O fator é configurável em `meta.ntv2.arcsecToMetres`.
+ * Convenção de longitude
+ * ----------------------
+ * O NTv2 padrão grava `E_LONG > W_LONG` (leste positivo). A Geoscience
+ * Australia grava o AUSGeoid2020 em **positive west**: `E_LONG=-626340` e
+ * `W_LONG=-334800`, que são 174°E e 93°E. O parser aceita as duas convenções
+ * lendo a ordem numérica — `E > W` é leste positivo, `W > E` é oeste positivo,
+ * que é negado para voltar a leste positivo. `lonWest`/`lonEast` saem sempre em
+ * **segundos de arco, leste positivo**, e `lonConvention` documenta o que foi
+ * lido. Igual é rejeitado (`layout`), nunca adivinhado.
  *
- * Canários usam `__fixtures__/ntv2-tiny.gsb`, uma subgrade sintética 3×3.
+ * Conversão para metros: `1″ ≈ 30,87 m` (arco meridiano médio). Modelos como
+ * AUSGeoid2020 gravam a separação já em metros no primeiro band; nesse caso o
+ * chamador passa `meta.ntv2.unit = 'metre'`. O default é `'arcsecond'`
+ * (aceita o alias legado `'arcsec'`), para que uma grade horizontal não seja
+ * aplicada como vertical por engano. O fator é configurável em
+ * `meta.ntv2.arcsecToMetres`.
+ *
+ * Canários usam `__fixtures__/ntv2-tiny.gsb` (leste positivo, segundos),
+ * `ntv2-west-tiny.gsb` (oeste positivo, mesmos nós) e `ntv2-metre-tiny.gsb`
+ * (band em metros, `unit: 'metre'`).
  */
 
 import {
@@ -167,17 +180,40 @@ function parseSubgrid(buffer, offset, what) {
   if (![sLat, nLat, eLong, wLong, latInc, longInc].every(isFiniteNumber)) {
     adapterFail(ADAPTER_REASONS.LAYOUT, `${what}: limites/passos não finitos.`);
   }
-  if (!(nLat > sLat) || !(eLong > wLong)) {
+  if (!(nLat > sLat)) {
+    adapterFail(ADAPTER_REASONS.LAYOUT, `${what}: limites de latitude inválidos (S=${sLat} N=${nLat}).`);
+  }
+  // Convenção de longitude: leste positivo escreve E_LONG > W_LONG; oeste
+  // positivo (AUSGeoid2020 da GA) escreve o limite leste numericamente menor.
+  // Normalizamos para leste positivo em segundos de arco, sem adivinhar empate.
+  let lonWest;
+  let lonEast;
+  let lonConvention;
+  if (eLong > wLong) {
+    lonConvention = 'positive-east';
+    lonWest = wLong;
+    lonEast = eLong;
+  } else if (wLong > eLong) {
+    lonConvention = 'positive-west';
+    lonWest = -wLong;
+    lonEast = -eLong;
+  } else {
     adapterFail(
       ADAPTER_REASONS.LAYOUT,
-      `${what}: limites inválidos (S/N/L/W): S=${sLat} N=${nLat} W=${wLong} E=${eLong}.`
+      `${what}: limites de longitude ambíguos (E=${eLong} W=${wLong}); não é possível detectar a convenção.`
+    );
+  }
+  if (!(lonEast > lonWest)) {
+    adapterFail(
+      ADAPTER_REASONS.LAYOUT,
+      `${what}: limites de longitude inválidos após normalizar (W=${lonWest} E=${lonEast}, ${lonConvention}).`
     );
   }
   if (!(latInc > 0) || !(longInc > 0)) {
     adapterFail(ADAPTER_REASONS.LAYOUT, `${what}: incrementos inválidos (${latInc}, ${longInc}).`);
   }
   const rows = Math.round((nLat - sLat) / latInc) + 1;
-  const cols = Math.round((eLong - wLong) / longInc) + 1;
+  const cols = Math.round((lonEast - lonWest) / longInc) + 1;
   if (!(rows >= 1 && cols >= 1) || rows * cols !== count) {
     adapterFail(
       ADAPTER_REASONS.LAYOUT,
@@ -200,6 +236,9 @@ function parseSubgrid(buffer, offset, what) {
     nLat,
     eLong,
     wLong,
+    lonWest,
+    lonEast,
+    lonConvention,
     latInc,
     longInc,
     rows,
@@ -223,7 +262,24 @@ function parseAll(buffer, what) {
     offset = subgrid.nextOffset;
   }
   if (offset < buffer.length) {
-    adapterFail(ADAPTER_REASONS.LAYOUT, `${what}: ${buffer.length - offset} B extras após a última subgrade.`);
+    // O NTv2 canônico encerra com um registro `END` de 16 B depois da última
+    // subgrade (o AUSGeoid2020 usa: 352 + GS_COUNT·16 + 16). Aceitamos esse
+    // único registro e continuamos recusando truncamento e lixo de outro tipo.
+    const trailing = buffer.length - offset;
+    const trailingLabel =
+      trailing === RECORD_BYTES
+        ? buffer
+            .toString('latin1', offset, offset + 8)
+            .replace(/\0/g, '')
+            .trim()
+        : null;
+    if (trailingLabel !== 'END') {
+      adapterFail(
+        ADAPTER_REASONS.LAYOUT,
+        `${what}: ${trailing} B extras após a última subgrade` +
+          `${trailingLabel === null ? '' : ` (rótulo "${trailingLabel}", esperado "END")`}.`
+      );
+    }
   }
   return { header, subgrids };
 }
@@ -235,8 +291,15 @@ function sniff(input) {
     return {
       match: true,
       evidence:
-        `NTv2 ${header.get('NUM_FILE')} subgrade(s), GS_TYPE=SECONDS, ` +
-        `subgrades ${subgrids.map((subgrid) => `${subgrid.subName} ${subgrid.rows}×${subgrid.cols}`).join(', ')}`,
+        `NTv2 ${header.get('NUM_FILE')} subgrade(s), GS_TYPE=${header.get('GS_TYPE')}, ` +
+        `subgrades ${subgrids
+          .map(
+            (subgrid) =>
+              `${subgrid.subName} ${subgrid.rows}×${subgrid.cols} ` +
+              `${subgrid.lonConvention === 'positive-west' ? 'oeste+ ' : ''}lon ` +
+              `${subgrid.lonWest / 3600}..${subgrid.lonEast / 3600}`
+          )
+          .join(', ')}`,
     };
   } catch (error) {
     return { match: false, evidence: error instanceof Error ? error.message : String(error) };
@@ -255,11 +318,13 @@ const adapter = {
     const model = makeModel(meta, FALLBACK_MODEL);
     const band = meta?.ntv2?.band ?? 0;
     if (!(band >= 0 && band <= 3)) adapterFail(ADAPTER_REASONS.LAYOUT, `ntv2.parse: band=${band} fora de [0, 3].`);
-    const unit = meta?.ntv2?.unit ?? 'arcsec';
-    if (unit !== 'arcsec' && unit !== 'metre') {
-      adapterFail(ADAPTER_REASONS.LAYOUT, `ntv2.parse: unit="${unit}" (use arcsec|metre).`);
+    const unit = meta?.ntv2?.unit ?? 'arcsecond';
+    // `arcsec` é alias legado do default `arcsecond`; `metre` desliga a
+    // conversão de segundos (AUSGeoid2020 grava a separação em metros).
+    if (unit !== 'arcsecond' && unit !== 'arcsec' && unit !== 'metre') {
+      adapterFail(ADAPTER_REASONS.LAYOUT, `ntv2.parse: unit="${unit}" (use arcsecond|arcsec|metre).`);
     }
-    const factor = unit === 'arcsec' ? (meta?.ntv2?.arcsecToMetres ?? ARCSEC_TO_METRES) : 1;
+    const factor = unit === 'metre' ? 1 : (meta?.ntv2?.arcsecToMetres ?? ARCSEC_TO_METRES);
     if (!(factor > 0)) adapterFail(ADAPTER_REASONS.LAYOUT, `ntv2.parse: fator de conversão inválido (${factor}).`);
 
     const grids = subgrids.map((subgrid, subgridIndex) => {
@@ -300,7 +365,7 @@ const adapter = {
         width: subgrid.cols,
         height: subgrid.rows,
         lat0: subgrid.sLat / 3600,
-        lon0: normalizeLon(subgrid.wLong / 3600),
+        lon0: normalizeLon(subgrid.lonWest / 3600),
         latStep: subgrid.latInc / 3600,
         lonStep: subgrid.longInc / 3600,
         values,
@@ -328,11 +393,30 @@ const adapter = {
         { label: 'fora da subgrade', lat: -5, lon: 0, expected: null, tol: 0, quantity: 'N' },
       ],
     },
+    {
+      // Mesmos nós de `ntv2-tiny.gsb`, mas o cabeçalho usa oeste positivo
+      // (E_LONG=-7200, W_LONG=0): a grade física continua 0°..2°E.
+      file: 'ntv2-west-tiny.gsb',
+      assertions: [
+        { label: 'oeste+ nó SW (1″→m)', lat: -2, lon: 0, expected: 30.87, tol: 0.01, quantity: 'N' },
+        { label: 'oeste+ nó NE (9″→m)', lat: 0, lon: 2, expected: 277.83, tol: 0.01, quantity: 'N' },
+        { label: 'oeste+ fora da subgrade', lat: 2, lon: 0, expected: null, tol: 0, quantity: 'N' },
+      ],
+    },
+    {
+      // GS_TYPE continua SECONDS, mas o band já está em metros: sem conversão.
+      file: 'ntv2-metre-tiny.gsb',
+      meta: { ntv2: { unit: 'metre' } },
+      assertions: [
+        { label: 'metre nó SW (1 m)', lat: -2, lon: 0, expected: 1, tol: 1e-6, quantity: 'N' },
+        { label: 'metre nó NE (9 m)', lat: 0, lon: 2, expected: 9, tol: 1e-6, quantity: 'N' },
+      ],
+    },
   ],
   assertions: [],
 };
 
 adapter.assertions = adapter.fixtures.flatMap((fixture) => fixture.assertions);
 
-export { adapter };
+export { adapter, parseAll };
 export default adapter;

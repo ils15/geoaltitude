@@ -45,7 +45,7 @@ export const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 
 /** Fonte oficial em cache (gitignored) — nunca é commitada. */
 export const US_SOURCE_BIN = join(ROOT, 'scripts/.cache/geoid/g2018u0.bin');
-/** Diretório do candidato: fora do precache, fora da UI. */
+/** Diretório do candidato: fora do precache; a UI o lista como Experimental, sem download automático. */
 export const US_CANDIDATE_DIR = join(ROOT, 'public/geoid/candidates');
 export const US_GEO1_FILE = join(US_CANDIDATE_DIR, 'us-geoid18-2019.geo1');
 export const US_GEO1_MANIFEST = join(US_CANDIDATE_DIR, 'us-geoid18-2019.json');
