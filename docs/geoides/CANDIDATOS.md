@@ -72,7 +72,8 @@ Um booleano mentiria: `unverified` não é "livre" nem "proibido", é "não sabe
 nomeada em `actionRequired`. Remover o campo quebra o teste (`shipped-unverified-without-action`) e
 o `check:geoid`. Publicidade de arquivo não é licença — a frase do IBGE diz que os arquivos são
 acessíveis, não que uma obra derivada (a grade HG25) pode ser redistribuída. A consulta formal está em
-[`CONSULTA-IBGE.md`](CONSULTA-IBGE.md), com cinco perguntas objetivas e o plano de ação para cada resposta.
+`CONSULTA-IBGE.md` (em preparação, entra em commit próprio junto do ADR), com cinco perguntas
+objetivas e o plano de ação para cada resposta.
 
 ## 2. `egm2008` — EGM2008
 
