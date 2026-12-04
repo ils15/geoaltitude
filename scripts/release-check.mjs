@@ -13,8 +13,10 @@
  *   3. `npm run e2e`           — fluxo real no navegador (Playwright/dev server);
  *   4. `npm run test:e2e:offline` — o recurso principal da 1.3.0: build + preview
  *                                e service worker, provando a grade HG25 sem rede;
- *   5. `npm run build`         — gera o `dist/` que o check:bundle e a release usam;
- *   6. `npm run check:bundle`  — orçamento e invariantes offline sobre o `dist/` fresco.
+ *   5. `npm run check:fidelity` — gate G1 dos três candidatos (US/NZ/AU) contra a
+ *                                referência decimada/fixture, antes de qualquer build;
+ *   6. `npm run build`         — gera o `dist/` que o check:bundle e a release usam;
+ *   7. `npm run check:bundle`  — orçamento e invariantes offline sobre o `dist/` fresco.
  *
  * Cada etapa herda o stdio para o log completo; a primeira falha aborta o gate.
  * O build roda sem `--base` de propósito (build default `./`); o CI de Pages usa
@@ -31,6 +33,7 @@ const STEPS = [
   ['verify', 'typecheck + lint + format + testes unitários'],
   ['e2e', 'fluxo real no navegador (Playwright)'],
   ['test:e2e:offline', 'grade HG25 offline real (build + preview + service worker)'],
+  ['check:fidelity', 'gate G1 dos candidatos US/NZ/AU (artefato × referência decimada)'],
   ['build', 'gera dist/ para o orçamento e o empacotamento'],
   ['check:bundle', 'orçamento de bundle + invariantes offline'],
 ];

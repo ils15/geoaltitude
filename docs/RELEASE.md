@@ -88,7 +88,7 @@ Pré-requisito: árvore limpa e CI verde em `main`.
    ```
 2. **Cure o `CHANGELOG.md`.** Transforme a seção em aberto em `## [X.Y.Z] - AAAA-MM-DD`, cobrindo Adicionado/Alterado/Corrigido/Migração. O release extrai exatamente essa seção para o corpo da GitHub Release.
 3. **Suba a versão sem criar tag.** `npm version minor --no-git-tag-version` (troque por `patch`/`major` conforme a seção 1). Isso atualiza `package.json` e `package-lock.json`; a tag vem depois do gate.
-4. **Rode o gate completo.** `npm run release:check` — na ordem: `check:version`, `verify`, `e2e`, `build`, `check:bundle`. A primeira falha aborta.
+4. **Rode o gate completo.** `npm run release:check` — na ordem: `check:version`, `verify`, `e2e`, `test:e2e:offline`, `check:fidelity`, `build`, `check:bundle`. A primeira falha aborta.
 5. **Commit e push em `main`.**
    ```bash
    git add package.json package-lock.json CHANGELOG.md

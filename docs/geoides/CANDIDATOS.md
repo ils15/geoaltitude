@@ -6,8 +6,13 @@
 >
 > Levantamento em **2026-12-03**. Fatos de licença marcados como verificados foram lidos na fonte
 > oficial nesta sessão. Onde não houve leitura, o campo está marcado **VERIFICAR** — nenhum campo
-> técnico não reconfirmado deve ser tratado como contrato. A etapa **S7** gerou o primeiro candidato
-> real (GEOID18 CONUS) em `public/geoid/candidates/`; ele não é precacheado nem referenciado pela UI.
+> técnico não reconfirmado deve ser tratado como contrato. As etapas **S7/S8a/S8b** geraram os
+> candidatos reais (GEOID18 CONUS, NZGeoid2016 e AUSGeoid2020) em `public/geoid/candidates/`; todos
+> ficam fora do precache e nenhum tem download automático. Na UI, **US** (GEOID18) e **NZ**
+> (NZGeoid2016) aparecem no grupo **Experimentais**, com o rótulo textual e a atribuição exigida;
+> **AU** (AUSGeoid2020) aparece em **Indisponíveis** porque o caminho de download de candidato ainda
+> não está implementado na UI — o artefato existe no repositório, mas o app não o oferece. Habilitar
+> o AU na UI é follow-up: depende de implementar o download de candidato.
 
 ## Como ler `redistribution`
 
@@ -27,15 +32,15 @@ Um booleano mentiria: `unverified` não é "livre" nem "proibido", é "não sabe
 
 ## Resumo
 
-| id                  | modelo                | provedor             | grandeza | altura      | resolução nativa → embarcada | status      | licença               | redistribuição |
-| ------------------- | --------------------- | -------------------- | -------- | ----------- | ---------------------------- | ----------- | --------------------- | -------------- |
-| `ibge-hgeohnor2025` | hgeoHNOR2025          | IBGE                 | ζ        | normal      | 5′/2′ → 5′/2′ (HG25 v1)      | `shipped`   | `IBGE-PUBLIC-FILES`   | `unverified`   |
-| `egm2008`           | EGM2008               | NGA (EUA)            | N        | ortométrica | 5′ → 10′                     | `shipped`   | `NGA-EGM2008`         | `unverified`   |
-| `ga-ausgeoid2020`   | AUSGeoid2020          | Geoscience Australia | ζ        | ortométrica | 1′ → —                       | `candidate` | `CC-BY-4.0`           | `verified`     |
-| `nrcan-cgg2013a`    | CGG2013a              | NRCan                | N        | ortométrica | 2′ → —                       | `candidate` | `OGL-CANADA`          | `unverified`   |
-| `ngs-geoid18`       | GEOID18               | NOAA/NGS             | N        | ortométrica | 1′ → 2′ (candidato)          | `candidate` | `US-GOV-PUBLIC`       | `verified`     |
-| `linz-nzgeoid2016`  | NZGeoid2016           | LINZ                 | ζ        | normal      | 1′ → 2′ (candidato)          | `candidate` | `CC-BY-4.0`           | `verified`     |
-| `ngs-napgd2022`     | GEOID2022 (NAPGD2022) | NOAA/NGS             | N        | ortométrica | 1′ → —                       | `watchlist` | `NGS-NAPGD2022-TERMS` | `unverified`   |
+| id                  | modelo                | provedor             | grandeza | altura            | resolução nativa → embarcada | status      | licença               | redistribuição |
+| ------------------- | --------------------- | -------------------- | -------- | ----------------- | ---------------------------- | ----------- | --------------------- | -------------- |
+| `ibge-hgeohnor2025` | hgeoHNOR2025          | IBGE                 | ζ        | normal            | 5′/2′ → 5′/2′ (HG25 v1)      | `shipped`   | `IBGE-PUBLIC-FILES`   | `unverified`   |
+| `egm2008`           | EGM2008               | NGA (EUA)            | N        | ortométrica       | 5′ → 10′                     | `shipped`   | `NGA-EGM2008`         | `unverified`   |
+| `au-ausgeoid2020`   | AUSGeoid2020          | Geoscience Australia | S        | datum local (AHD) | 1′ → 4′ (candidato)          | `candidate` | `CC-BY-4.0`           | `verified`     |
+| `nrcan-cgg2013a`    | CGG2013a              | NRCan                | N        | ortométrica       | 2′ → —                       | `candidate` | `OGL-CANADA`          | `unverified`   |
+| `ngs-geoid18`       | GEOID18               | NOAA/NGS             | N        | ortométrica       | 1′ → 2′ (candidato)          | `candidate` | `US-GOV-PUBLIC`       | `verified`     |
+| `linz-nzgeoid2016`  | NZGeoid2016           | LINZ                 | ζ        | normal            | 1′ → 2′ (candidato)          | `candidate` | `CC-BY-4.0`           | `verified`     |
+| `ngs-napgd2022`     | GEOID2022 (NAPGD2022) | NOAA/NGS             | N        | ortométrica       | 1′ → —                       | `watchlist` | `NGS-NAPGD2022-TERMS` | `unverified`   |
 
 > **Fora desta ficha:** o EGM96 já embarcado via `egm96-universal` (NGA, 15′) não foi incluído
 > porque o termo da NGA não foi relido nesta sessão; entra aqui quando houver transcrição.
@@ -101,30 +106,59 @@ resposta.
 | **motivo**                       | grade global já embarcada e selecionável na consulta de ondulação                                |
 | **actionRequired**               | transcrever o termo de uso da NGA para o binário embarcado; hoje a redistribuição é `unverified` |
 
-## 3. `ga-ausgeoid2020` — AUSGeoid2020
+## 3. `au-ausgeoid2020` — AUSGeoid2020
 
-| Campo                            | Valor                                                                                                                  |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **id**                           | `ga-ausgeoid2020`                                                                                                      |
-| **nome**                         | AUSGeoid2020                                                                                                           |
-| **provedor**                     | Geoscience Australia                                                                                                   |
-| **grandeza**                     | ζ — quase-geoide (relação com AHD a confirmar — **VERIFICAR**)                                                         |
-| **altura resultante**            | ortométrica (AHD)                                                                                                      |
-| **datum**                        | AHD / GDA2020 — **VERIFICAR** detalhe da realização                                                                    |
-| **resolução nativa → embarcada** | 1′ — **VERIFICAR** → não embarcado                                                                                     |
-| **cobertura**                    | Austrália — **VERIFICAR** máscara oficial (offshore/ilhas)                                                             |
-| **formato**                      | grade oficial — **VERIFICAR** layout                                                                                   |
-| **tamanho estimado**             | a medir — **VERIFICAR**                                                                                                |
-| **URL**                          | `https://www.ga.gov.au/` — **VERIFICAR** página direta do AUSGeoid2020                                                 |
-| **data do modelo**               | **VERIFICAR** data de publicação                                                                                       |
-| **licença (id)**                 | `CC-BY-4.0`                                                                                                            |
-| **licença (url)**                | `https://www.ga.gov.au/copyright`                                                                                      |
-| **licença (texto)**              | "All material on this website is licensed under the Creative Commons Attribution 4.0 International Licence"            |
-| **licença (redistribution)**     | `verified`                                                                                                             |
-| **atribuição exigida**           | "© Commonwealth of Australia (Geoscience Australia) 2026"                                                              |
-| **oráculo de paridade**          | **VERIFICAR** oráculo independente (AUSGeoid computation service da GA)                                                |
-| **status**                       | `candidate`                                                                                                            |
-| **motivo**                       | único candidato com redistribuição verificada nesta sessão; licença CC-BY-4.0 permite redistribuir mediante atribuição |
+| Campo                            | Valor                                                                                                                                   |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| **id**                           | `au-ausgeoid2020`                                                                                                                       |
+| **nome**                         | AUSGeoid2020                                                                                                                            |
+| **provedor**                     | Geoscience Australia                                                                                                                    |
+| **grandeza**                     | **S — separação** entre o elipsoide GDA2020 e o AHD (não é ondulação geoidal / ζ)                                                       |
+| **altura resultante**            | altitude no **datum vertical local AHD** (GDA2020) — `heightType: local-datum`                                                          |
+| **datum**                        | AHD / GDA2020                                                                                                                           |
+| **resolução nativa → embarcada** | 1′ (3180×4860) → **4′** (1215×795, média 4×4) no candidato GEO1                                                                         |
+| **cobertura**                    | 93°E–173.983°E, 8°S–60.983°S; **onshore** (2.852.944 nós 1′ válidos; o restante do retângulo é mar marcado com o sentinela `-999`)      |
+| **formato**                      | NTv2/GSB oficial (oeste-positivo, unidade `metre`, registro `END`) → GEO1 `int16` cm com máscara onshore/offshore                       |
+| **download**                     | `AUSGeoid2020_20180201.gsb` — **247.277.168 B**, sha256 `aa40b895…`                                                                     |
+| **artefato**                     | `public/geoid/candidates/au-ausgeoid2020.geo1` — **2.053.413 B** (965.925 nós, 179.586 válidos), sha256 `f7751162…`                     |
+| **URL**                          | `https://www.ga.gov.au/scientific-topics/positioning-navigation/geodesy/ahdgm/ausgeoid2020`                                             |
+| **data do modelo**               | 2018-02-01 (`CREATED=01022018` no cabeçalho GSB)                                                                                        |
+| **licença (id)**                 | `CC-BY-4.0`                                                                                                                             |
+| **licença (url)**                | `https://www.ga.gov.au/copyright`                                                                                                       |
+| **licença (texto)**              | "All material on this website is licensed under the Creative Commons Attribution 4.0 International Licence"                             |
+| **licença (redistribution)**     | `verified`                                                                                                                              |
+| **atribuição exigida**           | "© Commonwealth of Australia (Geoscience Australia) 2026"                                                                               |
+| **oráculo de paridade (G2)**     | **não há** — o serviço AUSGeoid da GA não foi exercitado; `verification: 'fidelity-only'`, G2 não executado                             |
+| **status**                       | `candidate`                                                                                                                             |
+| **verificação**                  | `fidelity-only`                                                                                                                         |
+| **motivo**                       | modelo australiano com separação para o AHD e licença CC BY 4.0 verificada; candidato fora do precache; UI: Indisponível, sem download. |
+
+**Gate G1 (fidelidade), medido em 2026-12-03.** O `.geo1` foi comparado com a fonte **4′ decimada**
+(não com o arquivo 1′ original) em **650 pontos**: 600 pseudoaleatórios (semente `0x415532303230`),
+30 nós exatos e 20 nós de costa. A máscara foi conferida nó a nó.
+
+| métrica                    | resultado                                       | teto |
+| -------------------------- | ----------------------------------------------- | ---- |
+| `max │Δ│` (quantização cm) | **0,477 cm**                                    | 1,5  |
+| `P95 │Δ│`                  | **0,386 cm**                                    | 0,8  |
+| divergências de máscara    | **0** em 965.925 nós (0 também nos 20 de costa) | 0    |
+
+O erro é só o da quantização `int16` (`round(sep/0,01 m)` → ±0,5 cm). A média 4×4 desloca o valor
+para o centro da célula a NE (+1,5′ lat/lon) e suaviza o recorte onshore; o viés frente ao 1′
+original é **informativo e está fora do G1**, registrado no manifesto
+(`gate.decimationMaxCm` = 34,713 cm, `gate.decimationP95Cm` = 20,824 cm):
+
+| métrica (viés 4×4 vs 1′, informativo) | resultado |
+| ------------------------------------- | --------: |
+| `max │Δ│`                             |   34,7 cm |
+| `P95 │Δ│`                             |   20,8 cm |
+
+**Três correções no adapter NTv2** (detalhadas em [`ADAPTERS.md`](ADAPTERS.md)): o GSB da GA usa a
+convenção **oeste-positivo** (`E_LONG=-626340`, `W_LONG=-334800` = 174°E/93°E), grava **metros** no
+band 0 (`unit: 'metre'`, sem conversão de segundos de arco) e traz um registro **`END`** de 16 B
+após os nós. O parser detecta a convenção pela ordem, desliga a conversão em metros e aceita o
+`END` como fecho canônico; o primeiro band é lido cru e `-999` vira nó mascarado, não valor.
+Reprodução: `node scripts/build-geoid-grid.mjs --check-fidelity au-ausgeoid2020`.
 
 ## 4. `nrcan-cgg2013a` — CGG2013a
 
@@ -175,7 +209,7 @@ resposta.
 | **atribuição**                   | NOAA / National Geodetic Survey (NGS)                                                                                                           |
 | **oráculo de paridade (G2)**     | **não há** — a API do NGS não foi confirmada; `verification: 'fidelity-only'`, sem selo "oficial"                                               |
 | **status**                       | `candidate`                                                                                                                                     |
-| **motivo**                       | fonte aberta e reconhecida pelo adapter `ngs-bin` desde S6; candidato publicado para o gate G1, fora do precache e da UI                        |
+| **motivo**                       | fonte aberta e reconhecida pelo adapter `ngs-bin` desde S6; candidato publicado para o gate G1, fora do precache; UI: Experimental              |
 
 **Gate G1 (fidelidade), medido em 2026-12-03.** O `.geo1` foi comparado com a grade-fonte 2′
 decimada em **540 pontos** (520 pseudoaleatórios com semente `20191125` + 20 nós exatos) e, com a
@@ -193,7 +227,7 @@ candidato deve saber que ele é uma versão 2′ suavizada, não o nó 1′ ofic
 
 **Sem selo "oficial".** Não há oráculo independente confirmado para G2: o manifesto declara
 `verification: 'fidelity-only'` e `gateG2.status: 'not-run'`. O modelo continua `candidate` — não
-entra em `includeAssets`, não é precacheado e não é referenciado pela UI. Reprodução:
+entra em `includeAssets`, não é precacheado e a UI o lista como Experimental, sem download automático. Reprodução:
 `node scripts/build-geoid-grid.mjs --build us-geoid18 --write`.
 
 ## 6. `linz-nzgeoid2016` — NZGeoid2016
@@ -220,7 +254,7 @@ entra em `includeAssets`, não é precacheado e não é referenciado pela UI. Re
 | **oráculo de paridade**          | nenhum — conversor da LINZ não foi exercitado; **G1 fidelity-only**, G2 não executado                                                                                                                |
 | **status**                       | `candidate`                                                                                                                                                                                          |
 | **verificação**                  | `fidelity-only`                                                                                                                                                                                      |
-| **motivo**                       | modelo oficial neozelandês, licença aberta; candidato fora do precache e da UI até o gate de integração                                                                                              |
+| **motivo**                       | modelo oficial neozelandês, licença aberta; candidato fora do precache; na UI é listado como Experimental até o gate de integração                                                                   |
 
 **Antimeridiano e G1.** O arquivo oficial cobre 160°E–190°E: a coluna de 180° é uma só e
 `-180°` consulta o mesmo nó. O adapter preserva `row 0 = norte`; o build inverte as linhas para
@@ -290,11 +324,12 @@ Só identidade, motivo e fonte — sem ficha técnica, porque não entram no pro
    (`verified`, atribuição obrigatória).
 4. **Campos `VERIFICAR`.** Resolução, cobertura, formato e data de cada candidato estrangeiro
    precisam ser confirmados na documentação oficial — hoje são hipóteses de trabalho. O GEOID18
-   já foi reconfirmado (1′, 2041×4201, CONUS) e o NZGeoid2016 também (1′, 1801×2101, 25°S–60°S,
-   160°E–190°E); nenhum dos dois está mais nesta lista.
+   já foi reconfirmado (1′, 2041×4201, CONUS), o NZGeoid2016 também (1′, 1801×2101, 25°S–60°S,
+   160°E–190°E) e o AUSGeoid2020 também (1′, 3180×4860, 93°E–173.983°E / 8°S–60.983°S, separação
+   para o AHD, 2018-02-01); nenhum dos três está mais nesta lista. Falta o CGG2013a.
 5. **Oráculos.** Nenhum candidato estrangeiro tem oráculo de paridade definido neste documento.
-   O GEOID18 (NGS) e o NZGeoid2016 (LINZ) são `fidelity-only` (G1) porque as APIs/conversores
-   oficiais não foram confirmados; sem G2 eles não ganham selo "oficial".
+   O GEOID18 (NGS), o NZGeoid2016 (LINZ) e o AUSGeoid2020 (GA) são `fidelity-only` (G1) porque as
+   APIs/conversores oficiais não foram confirmados; sem G2 eles não ganham selo "oficial".
 
 ## Verificação automatizada
 
@@ -305,6 +340,8 @@ npm run test:slice src/lib/__tests__/geoid18Fidelity.test.ts   # G1 (540 amostra
 node scripts/build-geoid-grid.mjs --build nz-nzgeoid2016 --write
 node scripts/build-geoid-grid.mjs --check-fidelity nz-nzgeoid2016  # G1 (600 + 30 nós + antimeridiano)
 npm run test:slice src/lib/__tests__/nzgeoid2016Fidelity.test.ts  # G1 portátil (520 + 30 + 20)
+node scripts/build-geoid-grid.mjs --build au-ausgeoid2020 --write
+node scripts/build-geoid-grid.mjs --check-fidelity au-ausgeoid2020  # G1 (600 + 30 + 20 de costa; máscara nó a nó)
 npm run check:geoid                                            # tabela status × licença + gate
 npm run test:slice src/lib/__tests__/geoidCatalog.test.ts       # invariantes do catálogo
 ```

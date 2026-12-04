@@ -76,17 +76,28 @@ describe('catálogo de geoides — licença', () => {
 
   it('AUSGeoid2020, GEOID18 e NZGeoid2016 são os candidatos com redistribuição verificada', () => {
     const verified = CANDIDATES.filter((entry) => entry.license.redistribution === 'verified');
-    expect(verified.map((entry) => entry.id)).toEqual(['ga-ausgeoid2020', 'ngs-geoid18', 'linz-nzgeoid2016']);
-    const ga = viablesById('ga-ausgeoid2020');
-    expect(ga.license.id).toBe('CC-BY-4.0');
-    expect(ga.license.text).toContain('Creative Commons Attribution 4.0 International Licence');
-    expect(ga.license.attribution).toContain('Geoscience Australia');
+    expect(verified.map((entry) => entry.id)).toEqual(['au-ausgeoid2020', 'ngs-geoid18', 'linz-nzgeoid2016']);
+    const au = viablesById('au-ausgeoid2020');
+    expect(au.license.id).toBe('CC-BY-4.0');
+    expect(au.license.url).toBe('https://www.ga.gov.au/copyright');
+    expect(au.license.text).toBe(
+      'All material on this website is licensed under the Creative Commons Attribution 4.0 International Licence'
+    );
+    expect(au.license.attribution).toBe('© Commonwealth of Australia (Geoscience Australia) 2026');
+    expect(au.bytes).toBe(2053413);
+    expect(au.modelDate).toBe('2018-02-01');
+    expect(au.resolutionNative).toBe('1′ (3180×4860)');
+    expect(au.resolutionShipped).toBe('4′ (1215×795, média 4×4)');
+    expect(au.verification).toBe('fidelity-only');
+    expect(au.parityOracle).toContain('G2 não executado');
 
     const us = viablesById('ngs-geoid18');
     expect(us.license.id).toBe('US-GOV-PUBLIC');
     expect(us.license.url).toBe('https://oceanservice.noaa.gov/disclaimer.html');
     expect(us.license.text).toContain('considered public information and may be distributed or copied');
     expect(us.status).toBe('candidate');
+    expect(us.quantity).toBe('N');
+    expect(us.heightType).toBe('orthometric');
     expect(us.bytes).toBe(4559253);
     expect(us.resolutionNative).toBe('1′ (g2018u0.bin, 2041×4201, IKIND=1)');
     expect(us.resolutionShipped).toContain('2′');
@@ -116,11 +127,11 @@ describe('catálogo de geoides — grandeza e altura', () => {
       expect(entry.quantity, `${entry.id} sem quantity`).toBeTruthy();
       expect(entry.heightType, `${entry.id} sem heightType`).toBeTruthy();
       expect(['ζ', 'N', 'S']).toContain(entry.quantity);
-      expect(['normal', 'orthometric']).toContain(entry.heightType);
+      expect(['normal', 'orthometric', 'local-datum']).toContain(entry.heightType);
     }
   });
 
-  it('hgeoHNOR2025 e NZGeoid2016 entregam altura normal (ζ); os demais, ortométrica', () => {
+  it('hgeoHNOR2025 e NZGeoid2016 entregam altura normal (ζ); AUSGeoid2020 separa para datum local', () => {
     const ibge = viablesById('ibge-hgeohnor2025');
     expect(ibge.quantity).toBe('ζ');
     expect(ibge.heightType).toBe('normal');
@@ -129,8 +140,16 @@ describe('catálogo de geoides — grandeza e altura', () => {
     expect(nz.quantity).toBe('ζ');
     expect(nz.heightType).toBe('normal');
 
+    const au = viablesById('au-ausgeoid2020');
+    expect(au.quantity).toBe('S');
+    expect(au.heightType).toBe('local-datum');
+    expect(au.datum).toContain('AHD');
+
     for (const entry of viableEntries.filter(
-      (candidate) => candidate.id !== 'ibge-hgeohnor2025' && candidate.id !== 'linz-nzgeoid2016'
+      (candidate) =>
+        candidate.id !== 'ibge-hgeohnor2025' &&
+        candidate.id !== 'linz-nzgeoid2016' &&
+        candidate.id !== 'au-ausgeoid2020'
     )) {
       expect(entry.heightType).toBe('orthometric');
     }
@@ -167,8 +186,8 @@ describe('catálogo de geoides — regra shipped ⇒ licença verificada', () =>
 
 describe('catálogo de geoides — mutações detectadas', () => {
   it('detecta license.url sem https://', () => {
-    const ga = viablesById('ga-ausgeoid2020');
-    const insecure: GeoidCatalogEntry = { ...ga, license: { ...ga.license, url: 'http://www.ga.gov.au/copyright' } };
+    const au = viablesById('au-ausgeoid2020');
+    const insecure: GeoidCatalogEntry = { ...au, license: { ...au.license, url: 'http://www.ga.gov.au/copyright' } };
 
     expect(codesFor([insecure])).toContain('license-url-not-https');
   });
@@ -217,7 +236,7 @@ describe('catálogo de geoides — ids curtos do GEO1', () => {
   it('segue a convenção de ids documentada em docs/GEO1.md', () => {
     expect(viablesById('ibge-hgeohnor2025').binaryId).toBe('hgeohnor2025');
     expect(viablesById('ngs-geoid18').binaryId).toBe('geoid18');
-    expect(viablesById('ga-ausgeoid2020').binaryId).toBe('ausgeoid2020');
+    expect(viablesById('au-ausgeoid2020').binaryId).toBe('ausgeoid2020');
     expect(viablesById('nrcan-cgg2013a').binaryId).toBe('cgg2013a');
     expect(viablesById('linz-nzgeoid2016').binaryId).toBe('nzgeoid2016');
   });

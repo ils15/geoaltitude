@@ -23,8 +23,15 @@ export type GeoidStatus = 'shipped' | 'candidate' | 'watchlist' | 'rejected';
 /** Grandeza que o modelo entrega: anomalia de altura (ζ), ondulação (N) ou separação (S). */
 export type GeoidQuantity = 'ζ' | 'N' | 'S';
 
-/** Altura resultante da conversão `H = h − grandeza`. */
-export type GeoidHeightType = 'normal' | 'orthometric';
+/**
+ * Altura resultante da conversão `H = h − grandeza`.
+ *
+ * `local-datum` existe para modelos que entregam **separação para um datum
+ * vertical local** (ex.: AUSGeoid2020 → AHD). Chamar isso de `orthometric`
+ * misturaria a semântica de um geoide global (EGM2008/GEOID18) com a de um
+ * datum regional; a grandeza (`S`) e o `datum` carregam a distinção.
+ */
+export type GeoidHeightType = 'normal' | 'orthometric' | 'local-datum';
 
 export interface GeoidLicense {
   /** Identificador do instrumento (SPDX quando existir; nome do termo quando não). */
@@ -176,29 +183,36 @@ export const GEOID_CATALOG = [
     actionRequired: 'Transcrever o termo de uso da NGA para o binário embarcado; hoje a redistribuição é unverified.',
   },
   {
-    id: 'ga-ausgeoid2020',
+    id: 'au-ausgeoid2020',
     binaryId: 'ausgeoid2020',
     name: 'AUSGeoid2020',
     provider: 'Geoscience Australia',
-    quantity: 'ζ',
-    heightType: 'orthometric',
+    quantity: 'S',
+    heightType: 'local-datum',
     datum: 'AHD (GDA2020)',
-    resolutionNative: '1′ — VERIFICAR na documentação oficial',
-    coverage: 'Austrália — VERIFICAR máscara oficial (offshore/ilhas)',
-    format: 'Grade oficial — VERIFICAR layout',
-    estimatedSize: 'a medir — VERIFICAR',
-    url: 'https://www.ga.gov.au/',
-    modelDate: 'VERIFICAR data de publicação',
+    resolutionNative: '1′ (3180×4860)',
+    resolutionShipped: '4′ (1215×795, média 4×4)',
+    coverage: '93°E–173.983°E, 8°S–60.983°S; onshore (2.852.944 nós 1′ válidos)',
+    format: 'NTv2/GSB oficial (oeste-positivo, unidade metre, registro END) → GEO1 int16 cm com máscara offshore',
+    estimatedSize: '2.053.413 B (candidato GEO1 4′, 965.925 nós, 179.586 válidos)',
+    bytes: 2053413,
+    url: 'https://www.ga.gov.au/scientific-topics/positioning-navigation/geodesy/ahdgm/ausgeoid2020',
+    modelDate: '2018-02-01',
     license: {
       id: 'CC-BY-4.0',
       url: 'https://www.ga.gov.au/copyright',
       text: 'All material on this website is licensed under the Creative Commons Attribution 4.0 International Licence',
       redistribution: 'verified',
       attribution: '© Commonwealth of Australia (Geoscience Australia) 2026',
+      note: 'texto lido na página de copyright da GA (2026-12-03); CC BY 4.0 exige atribuição',
     },
-    parityOracle: 'VERIFICAR oráculo independente (AUSGeoid computation service da GA)',
+    parityOracle:
+      'sem oráculo independente confirmado — o serviço AUSGeoid da GA não foi exercitado; gate G1 de fidelidade contra a fonte 4′ decimada, G2 não executado',
     status: 'candidate',
-    note: 'Único candidato com redistribuição verificada nesta sessão. A relação ζ → AHD precisa ser conferida antes de embarcar.',
+    verification: 'fidelity-only',
+    note:
+      'Candidato gerado em S8b: separação para o AHD (não ondulação geoidal), G1 max 0,477 cm / P95 0,386 cm em 650 pontos, ' +
+      'máscara onshore/offshore conferida (0 divergências em 965.925 nós) — não entra em includeAssets, não é precacheado nem referenciado pela UI.',
   },
   {
     id: 'nrcan-cgg2013a',

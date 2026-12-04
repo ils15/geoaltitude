@@ -42,8 +42,9 @@
  *   p) o precache total (somatório dos arquivos referenciados por `dist/sw.js`
  *      em disco) passar de 7 MiB — instalação offline cresce sem limite;
  *   q) um `.geo1` de **candidato** em `dist/geoid/candidates/` (ex.:
- *      `us-geoid18-2019.geo1`) entrar no precache — candidato não é referenciado
- *      pela UI nem por `includeAssets`, então o install não pode pagar o download.
+ *      `us-geoid18-2019.geo1`) entrar no precache — candidato não entra no
+ *      precache nem em `includeAssets`; a UI o lista (Experimental/Indisponível)
+ *      sem download automático, então o install não pode pagar o download.
  *
  * Uso: node scripts/check-bundle.mjs [--dir=dist]
  */
@@ -82,9 +83,10 @@ const GEO1_BIN_RE = /^br-hgeohnor2025-v\d+\.geo1$/;
 const EGM2008_BIN = 'egm2008-10.bin';
 
 /**
- * Candidatos GEO1 (`public/geoid/candidates/`): fora do precache e fora da UI.
- * A lista de nomes sai do `dist/`, então qualquer candidato novo (US, NZ, …)
- * entra no guard sem precisar editar este script.
+ * Candidatos GEO1 (`public/geoid/candidates/`): fora do precache. A UI lista
+ * US/NZ como Experimentais (com atribuição) e AU como Indisponível (sem
+ * download), mas nunca por precache automático. A lista de nomes sai do
+ * `dist/`, então qualquer candidato novo entra no guard sem editar o script.
  */
 const CANDIDATE_GEO1_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.geo1$/;
 
@@ -325,13 +327,14 @@ if (!existsSync(swPath)) {
   if (precache.some((n) => n === EGM2008_BIN))
     failures.push(`dist/sw.js precacheia \`${EGM2008_BIN}\` (4,7 MB; deve ficar sob demanda na rota egm2008-grid)`);
 
-  // Candidatos não são referenciados pela UI: nenhum `.geo1` de candidato pode
-  // entrar no install (o app não o busca, então o precache só onera o visitante).
+  // Candidato não tem download automático: a UI lista o modelo (Experimental ou
+  // Indisponível), mas nenhum `.geo1` de candidato pode entrar no install — o
+  // precache só oneraria o visitante sem o app buscá-lo por conta própria.
   const candidatePrecached = precache.filter((name) => candidateFiles.includes(name));
   if (candidatePrecached.length > 0)
     failures.push(
       `dist/sw.js precacheia candidato(s) GEO1 (${list(candidatePrecached)}); ` +
-        'candidato fica em public/geoid/candidates/ e não entra no precache nem na UI'
+        'candidato fica em public/geoid/candidates/ e não entra no precache; a UI o lista sem download automático'
     );
 }
 
