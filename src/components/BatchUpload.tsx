@@ -6,6 +6,8 @@ import { getUndulationsLocal } from '../lib/localBatch';
 import { isGeoidTransportFailure } from '../lib/geoidModels';
 import { useGeoidSource } from '../hooks/useGeoidSource';
 import { GeoidSourceSelector } from './GeoidSourceSelector';
+import { GeoidModelPicker } from './GeoidModelPicker';
+import { BATCH_REASON, DEFAULT_GEOID_MODEL_ID } from '../lib/geoidModelOptions';
 import { isValidCoordinate } from '../lib/validation';
 import { applyBatchResponse } from '../lib/batchResults';
 import { reverseGeocode } from '../lib/geocoding';
@@ -18,6 +20,10 @@ import { parseGeoJson, parseKml, parseXlsx } from '../lib/geoImport';
 
 export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoResult[]) => void }) {
   const { source: geoidSource, setSource: setGeoidSource } = useGeoidSource();
+  const [geoidModelId, setGeoidModelId] = useState(DEFAULT_GEOID_MODEL_ID);
+  // O lote só calcula com o hgeoHNOR (IBGE). O estado participa do bloqueio,
+  // em vez de ser write-only: modelo de consulta pontual desabilita o processar.
+  const batchModelSupported = geoidModelId === DEFAULT_GEOID_MODEL_ID;
   const [file, setFile] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -161,6 +167,10 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
   };
 
   const processFile = async () => {
+    if (!batchModelSupported) {
+      setError(BATCH_REASON);
+      return;
+    }
     if (parsedData.length === 0 || !mapping.lat || !mapping.lon) {
       setError('Selecione ao menos as colunas de Latitude e Longitude.');
       return;
@@ -427,6 +437,13 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
           </button>
         </div>
       </div>
+
+      <GeoidModelPicker
+        value={geoidModelId}
+        onChange={setGeoidModelId}
+        context="batch"
+        className="mb-6 rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-800/30"
+      />
 
       <GeoidSourceSelector
         value={geoidSource}
@@ -770,7 +787,13 @@ export function BatchUpload({ onBatchResult }: { onBatchResult: (results: HgeoRe
 
         <button
           onClick={() => void (step === 'upload' ? parseFile() : processFile())}
-          disabled={loading || (step === 'upload' && !file) || (step === 'mapping' && parsedData.length === 0)}
+          disabled={
+            loading ||
+            !batchModelSupported ||
+            (step === 'upload' && !file) ||
+            (step === 'mapping' && parsedData.length === 0)
+          }
+          title={batchModelSupported ? undefined : BATCH_REASON}
           className="flex-[2] bg-ibge-blue hover:bg-ibge-blue/90 dark:bg-ibge-blue dark:hover:bg-ibge-blue/80 text-white font-medium py-2.5 rounded-lg transition-colors flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
         >
           {loading ? (

@@ -201,6 +201,8 @@ Regras que o resolvedor garante:
 - Modelo de outro país só produz número quando está baixado **e** cobre o ponto.
 - **bbox só sugere:** `bboxHint` é ecoado em `hint` (`{ modelId, source: 'bbox' }`) e não altera `modelId`. O bbox de `validation.ts` não é cobertura, como Fernando de Noronha já prova.
 
+A UI dessa camada é o `GeoidModelPicker` (`src/components/GeoidModelPicker.tsx`), presente na altimetria e no topo do lote. Ele agrupa _Oficial do seu local (IBGE)_, _Experimentais_, _Globais_ e _Indisponíveis_; mostra altura resultante, resolução, datum, tamanho e licença. Candidato nunca recebe o rótulo "oficial": o selo textual é **Experimental — fidelidade medida, sem verificação independente** (cor e texto, nunca cor sozinha). Indisponível aparece com motivo e sem botão que falha; candidato não baixado vira `suggest-download` com o tamanho, sem download automático. Quando a dica de bbox diverge do modelo escolhido, a UI mostra a dica e **mantém** a escolha. O seletor de fonte (`GeoidSourceSelector`) e o chip de origem (`GeoidOriginBadge`) continuam independentes dessa camada.
+
 ## 4. Contrato da API hgeoHNOR
 
 Base: `https://servicodados.ibge.gov.br/api/v1/hgeohnor`. Endpoints usados:

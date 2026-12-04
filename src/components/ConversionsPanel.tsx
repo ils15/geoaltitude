@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ArrowLeftRight, CloudOff, Globe2, Info, Loader2, Mountain, MoveHorizontal, Ruler, Search } from 'lucide-react';
 import {
   DATUMS,
@@ -21,7 +21,15 @@ import {
   ltmToGeographic,
   ltmParams,
 } from '../lib/geodesy';
-import { GEOID_MODELS, GeoidModelId, fetchUndulation } from '../lib/geoidModels';
+import { fetchUndulation } from '../lib/geoidModels';
+import {
+  DEFAULT_GEOID_MODEL_ID,
+  canLookupGeoidSelection,
+  fetchModelForGeoidOption,
+  geoidHeightNote,
+  resolveGeoidSelection,
+} from '../lib/geoidModelOptions';
+import { GeoidModelPicker } from './GeoidModelPicker';
 import { ForaDaGradeError } from '../lib/api';
 import { coverageHint } from '../lib/validation';
 import { fetchTerrainElevation } from '../lib/openServices';
@@ -620,7 +628,18 @@ function AltimetrySection() {
     fallback?: boolean;
     zeta?: number;
   }>({ loading: false });
-  const [modelId, setModelId] = useState<GeoidModelId>('HGEOHNOR');
+  const [geoidModelId, setGeoidModelId] = useState(DEFAULT_GEOID_MODEL_ID);
+  const fetchModelId = fetchModelForGeoidOption(geoidModelId);
+  const lookupCoords = (() => {
+    try {
+      return { lat: parseDmsString(lookupLat), lon: parseDmsString(lookupLon) };
+    } catch {
+      return { lat: undefined, lon: undefined };
+    }
+  })();
+  const geoidSelection = resolveGeoidSelection(lookupCoords.lat, lookupCoords.lon, geoidModelId);
+  const canLookup = canLookupGeoidSelection(geoidSelection, geoidModelId);
+  const lookupRequest = useRef(0);
   const [placeQuery, setPlaceQuery] = useState('');
   const [placeResults, setPlaceResults] = useState<ForwardGeocodeResult[] | null>(null);
   const [placeSearching, setPlaceSearching] = useState(false);
@@ -644,13 +663,43 @@ function AltimetrySection() {
   const formatMetersFt = (v: number | null) =>
     v === null ? '—' : `${v.toFixed(3)} m · ${convertLength(v, 'm', 'ft').toFixed(3)} ft`;
 
+  // Trocar modelo ou coordenada invalida o resultado anterior: o N, o chip de
+  // origem e o H derivado não podem sobreviver a outra consulta.
+  const resetLookupResult = () => {
+    lookupRequest.current += 1;
+    setLookup({ loading: false });
+    setComparacao(null);
+    setNText('');
+  };
+
+  const changeGeoidModel = (id: string) => {
+    if (id === geoidModelId) return;
+    resetLookupResult();
+    setGeoidModelId(id);
+  };
+
+  const changeLookupLat = (value: string) => {
+    if (value === lookupLat) return;
+    resetLookupResult();
+    setLookupLat(value);
+  };
+
+  const changeLookupLon = (value: string) => {
+    if (value === lookupLon) return;
+    resetLookupResult();
+    setLookupLon(value);
+  };
+
   const consultarN = async () => {
+    if (!fetchModelId || !canLookup) return;
+    const request = (lookupRequest.current += 1);
     setLookup({ loading: true });
     setComparacao(null);
     try {
       const lat = parseDmsString(lookupLat);
       const lon = parseDmsString(lookupLon);
-      const s = await fetchUndulation(modelId, lat, lon, { source: geoidSource });
+      const s = await fetchUndulation(fetchModelId, lat, lon, { source: geoidSource });
+      if (request !== lookupRequest.current) return;
       setNText(String(s.zeta));
       setLookup({
         loading: false,
@@ -662,7 +711,7 @@ function AltimetrySection() {
       });
 
       // comparação com os demais modelos (falhas individuais são silenciosas)
-      const outros = (['HGEOHNOR', 'EGM96', 'EGM2008'] as const).filter((m) => m !== modelId);
+      const outros = (['HGEOHNOR', 'EGM96', 'EGM2008'] as const).filter((m) => m !== fetchModelId);
       const labels: Record<string, string> = { HGEOHNOR: 'hgeoHNOR (IBGE)', EGM96: 'EGM96', EGM2008: 'EGM2008' };
       const resultados = await Promise.all(
         outros.map(async (m) => {
@@ -675,10 +724,11 @@ function AltimetrySection() {
         })
       );
       setComparacao([
-        { modelo: labels[modelId], N: s.zeta, atual: true },
+        { modelo: labels[fetchModelId], N: s.zeta, atual: true },
         ...resultados.filter((r): r is { modelo: string; N: number; atual: boolean } => r !== null),
       ]);
     } catch (err) {
+      if (request !== lookupRequest.current) return;
       setLookup({
         loading: false,
         error: err instanceof ForaDaGradeError ? coverageHint(err.lat, err.lon) : errorMessage(err),
@@ -695,6 +745,7 @@ function AltimetrySection() {
   };
 
   const escolherLugar = (r: ForwardGeocodeResult) => {
+    resetLookupResult();
     setLookupLat(r.lat.toFixed(6));
     setLookupLon(r.lon.toFixed(6));
     setPlaceResults(null);
@@ -827,24 +878,14 @@ function AltimetrySection() {
             <p className="text-xs font-bold uppercase tracking-widest text-ibge-blue dark:text-ibge-light-blue mb-2">
               1 · Ondulação (N)
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_1fr_1fr_auto] gap-3 items-end">
-              <div>
-                <label className={labelClass} htmlFor="conv-geoid-model">
-                  Modelo
-                </label>
-                <select
-                  id="conv-geoid-model"
-                  value={modelId}
-                  onChange={(e) => setModelId(e.target.value as GeoidModelId)}
-                  className={inputClass}
-                >
-                  {GEOID_MODELS.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <GeoidModelPicker
+              value={geoidModelId}
+              onChange={changeGeoidModel}
+              lat={lookupCoords.lat}
+              lon={lookupCoords.lon}
+              className="mb-4"
+            />
+            <div className="grid grid-cols-1 sm:grid-cols-[1fr_1fr_auto] gap-3 items-end">
               <div>
                 <label className={labelClass} htmlFor="conv-geo-lat">
                   Latitude
@@ -853,7 +894,7 @@ function AltimetrySection() {
                   id="conv-geo-lat"
                   type="text"
                   value={lookupLat}
-                  onChange={(e) => setLookupLat(e.target.value)}
+                  onChange={(e) => changeLookupLat(e.target.value)}
                   className={inputClass}
                   placeholder="-23.5505"
                 />
@@ -866,7 +907,7 @@ function AltimetrySection() {
                   id="conv-geo-lon"
                   type="text"
                   value={lookupLon}
-                  onChange={(e) => setLookupLon(e.target.value)}
+                  onChange={(e) => changeLookupLon(e.target.value)}
                   className={inputClass}
                   placeholder="-46.6333"
                 />
@@ -874,8 +915,13 @@ function AltimetrySection() {
               <button
                 type="button"
                 onClick={() => void consultarN()}
-                disabled={lookup.loading}
-                className="px-4 py-2 bg-ibge-blue hover:bg-ibge-blue/90 text-white font-medium rounded-lg transition-colors disabled:opacity-70 flex items-center justify-center gap-2 whitespace-nowrap"
+                disabled={lookup.loading || !canLookup}
+                title={
+                  canLookup
+                    ? 'Consulta o N para o modelo escolhido'
+                    : 'O modelo escolhido não pode produzir número nesta coordenada (sem cobertura ou sem download).'
+                }
+                className="px-4 py-2 bg-ibge-blue hover:bg-ibge-blue/90 text-white font-medium rounded-lg transition-colors disabled:opacity-70 disabled:cursor-not-allowed flex items-center justify-center gap-2 whitespace-nowrap"
               >
                 {lookup.loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Info className="w-4 h-4" />}
                 Buscar N
@@ -916,9 +962,9 @@ function AltimetrySection() {
                 <GeoidOriginBadge fonte={lookup.origem} />
                 <span>
                   {incertezaFmt !== null && <> · Incerteza: {incertezaFmt}</>} ·{' '}
-                  {modelId === 'HGEOHNOR'
+                  {fetchModelId === 'HGEOHNOR'
                     ? `${altitudeNormalSubtitle(lookup.modelo)}.`
-                    : 'MSL do EGM96 (mesma referência de arquivos KML).'}
+                    : geoidHeightNote(geoidModelId)}
                 </span>
               </p>
             )}
