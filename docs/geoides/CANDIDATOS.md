@@ -6,7 +6,8 @@
 >
 > Levantamento em **2026-12-03**. Fatos de licença marcados como verificados foram lidos na fonte
 > oficial nesta sessão. Onde não houve leitura, o campo está marcado **VERIFICAR** — nenhum campo
-> técnico não reconfirmado deve ser tratado como contrato.
+> técnico não reconfirmado deve ser tratado como contrato. A etapa **S7** gerou o primeiro candidato
+> real (GEOID18 CONUS) em `public/geoid/candidates/`; ele não é precacheado nem referenciado pela UI.
 
 ## Como ler `redistribution`
 
@@ -26,15 +27,15 @@ Um booleano mentiria: `unverified` não é "livre" nem "proibido", é "não sabe
 
 ## Resumo
 
-| id                  | modelo                | provedor             | grandeza | altura      | resolução nativa → embarcada | status      | licença                  | redistribuição |
-| ------------------- | --------------------- | -------------------- | -------- | ----------- | ---------------------------- | ----------- | ------------------------ | -------------- |
-| `ibge-hgeohnor2025` | hgeoHNOR2025          | IBGE                 | ζ        | normal      | 5′/2′ → 5′/2′ (HG25 v1)      | `shipped`   | `IBGE-PUBLIC-FILES`      | `unverified`   |
-| `egm2008`           | EGM2008               | NGA (EUA)            | N        | ortométrica | 5′ → 10′                     | `shipped`   | `NGA-EGM2008`            | `unverified`   |
-| `ga-ausgeoid2020`   | AUSGeoid2020          | Geoscience Australia | ζ        | ortométrica | 1′ → —                       | `candidate` | `CC-BY-4.0`              | `verified`     |
-| `nrcan-cgg2013a`    | CGG2013a              | NRCan                | N        | ortométrica | 2′ → —                       | `candidate` | `OGL-CANADA`             | `unverified`   |
-| `ngs-geoid18`       | GEOID18               | NOAA/NGS             | N        | ortométrica | 1′ → —                       | `candidate` | `NGS-GEOID18-TERMS`      | `unverified`   |
-| `linz-nzgeoid2016`  | NZGeoid2016           | LINZ                 | ζ        | ortométrica | 1′ → —                       | `candidate` | `LINZ-NZGEOID2016-TERMS` | `unverified`   |
-| `ngs-napgd2022`     | GEOID2022 (NAPGD2022) | NOAA/NGS             | N        | ortométrica | 1′ → —                       | `watchlist` | `NGS-NAPGD2022-TERMS`    | `unverified`   |
+| id                  | modelo                | provedor             | grandeza | altura      | resolução nativa → embarcada | status      | licença               | redistribuição |
+| ------------------- | --------------------- | -------------------- | -------- | ----------- | ---------------------------- | ----------- | --------------------- | -------------- |
+| `ibge-hgeohnor2025` | hgeoHNOR2025          | IBGE                 | ζ        | normal      | 5′/2′ → 5′/2′ (HG25 v1)      | `shipped`   | `IBGE-PUBLIC-FILES`   | `unverified`   |
+| `egm2008`           | EGM2008               | NGA (EUA)            | N        | ortométrica | 5′ → 10′                     | `shipped`   | `NGA-EGM2008`         | `unverified`   |
+| `ga-ausgeoid2020`   | AUSGeoid2020          | Geoscience Australia | ζ        | ortométrica | 1′ → —                       | `candidate` | `CC-BY-4.0`           | `verified`     |
+| `nrcan-cgg2013a`    | CGG2013a              | NRCan                | N        | ortométrica | 2′ → —                       | `candidate` | `OGL-CANADA`          | `unverified`   |
+| `ngs-geoid18`       | GEOID18               | NOAA/NGS             | N        | ortométrica | 1′ → 2′ (candidato)          | `candidate` | `US-GOV-PUBLIC`       | `verified`     |
+| `linz-nzgeoid2016`  | NZGeoid2016           | LINZ                 | ζ        | normal      | 1′ → 2′ (candidato)          | `candidate` | `CC-BY-4.0`           | `verified`     |
+| `ngs-napgd2022`     | GEOID2022 (NAPGD2022) | NOAA/NGS             | N        | ortométrica | 1′ → —                       | `watchlist` | `NGS-NAPGD2022-TERMS` | `unverified`   |
 
 > **Fora desta ficha:** o EGM96 já embarcado via `egm96-universal` (NGA, 15′) não foi incluído
 > porque o termo da NGA não foi relido nesta sessão; entra aqui quando houver transcrição.
@@ -65,12 +66,13 @@ Um booleano mentiria: `unverified` não é "livre" nem "proibido", é "não sabe
 | **oráculo de paridade**          | API oficial hgeoHNOR × grade HG25: 263.088 nós com 0 diferenças + 127 fixtures de paridade                                                             |
 | **status**                       | `shipped`                                                                                                                                              |
 | **motivo**                       | modelo oficial do Brasil, já em produção via API e grade local                                                                                         |
-| **actionRequired**               | consultar o IBGE sobre licença de redistribuição de obra derivada; enquanto isso a redistribuição permanece `unverified`                               |
+| **actionRequired**               | consultar o IBGE sobre licença de redistribuição; consulta preparada em 2026-12-03 em `docs/geoides/CONSULTA-IBGE.md`, aguardando resposta             |
 
 **A exceção declarada.** Este é o único caso aceito de `shipped` + `unverified`: a pendência está
 nomeada em `actionRequired`. Remover o campo quebra o teste (`shipped-unverified-without-action`) e
 o `check:geoid`. Publicidade de arquivo não é licença — a frase do IBGE diz que os arquivos são
-acessíveis, não que uma obra derivada (a grade HG25) pode ser redistribuída.
+acessíveis, não que uma obra derivada (a grade HG25) pode ser redistribuída. A consulta formal está em
+[`CONSULTA-IBGE.md`](CONSULTA-IBGE.md), com cinco perguntas objetivas e o plano de ação para cada resposta.
 
 ## 2. `egm2008` — EGM2008
 
@@ -150,53 +152,90 @@ acessíveis, não que uma obra derivada (a grade HG25) pode ser redistribuída.
 
 ## 5. `ngs-geoid18` — GEOID18
 
-| Campo                            | Valor                                                                                        |
-| -------------------------------- | -------------------------------------------------------------------------------------------- |
-| **id**                           | `ngs-geoid18`                                                                                |
-| **nome**                         | GEOID18                                                                                      |
-| **provedor**                     | NOAA / National Geodetic Survey (NGS)                                                        |
-| **grandeza**                     | N — ondulação geoidal híbrida                                                                |
-| **altura resultante**            | ortométrica (NAVD 88)                                                                        |
-| **datum**                        | NAVD 88 / NAD83(2011) — **VERIFICAR** realização                                             |
-| **resolução nativa → embarcada** | 1′ — **VERIFICAR** → não embarcado                                                           |
-| **cobertura**                    | EUA — **VERIFICAR** cobertura (CONUS, AK, HI, PR/USVI)                                       |
-| **formato**                      | grade oficial NGS — **VERIFICAR** layout                                                     |
-| **tamanho estimado**             | a medir — **VERIFICAR**                                                                      |
-| **URL**                          | `https://www.ngs.noaa.gov/GEOID/GEOID18/`                                                    |
-| **data do modelo**               | 2018 — **VERIFICAR**                                                                         |
-| **licença (id)**                 | `NGS-GEOID18-TERMS`                                                                          |
-| **licença (url)**                | `https://www.ngs.noaa.gov/GEOID/GEOID18/`                                                    |
-| **licença (texto)**              | não lido — **VERIFICAR**                                                                     |
-| **licença (redistribution)**     | `unverified`                                                                                 |
-| **nota de licença**              | não foi possível ler o texto oficial nesta sessão (timeout/404); verificar antes de embarcar |
-| **oráculo de paridade**          | **VERIFICAR** oráculo independente (NGS Geoid Interpolation service)                         |
-| **status**                       | `candidate`                                                                                  |
-| **motivo**                       | modelo oficial dos EUA; bloqueado até a leitura do termo do NGS                              |
+| Campo                            | Valor                                                                                                                                           |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **id**                           | `ngs-geoid18`                                                                                                                                   |
+| **nome**                         | GEOID18 (CONUS)                                                                                                                                 |
+| **provedor**                     | NOAA / National Geodetic Survey (NGS)                                                                                                           |
+| **grandeza**                     | N — ondulação geoidal                                                                                                                           |
+| **altura resultante**            | ortométrica (NAVD 88)                                                                                                                           |
+| **datum**                        | NAVD88 / NAD83(2011)                                                                                                                            |
+| **resolução nativa → embarcada** | 1′ (`g2018u0.bin`, 2041×4201, IKIND=1) → **2′** derivada por média de 4 vizinhos no candidato GEO1                                              |
+| **cobertura**                    | EUA — **CONUS** (`g2018u0.bin`); Alasca, Havaí e PR/USVI são grades separadas e **não** estão embarcadas (`g2018p0.bin` é PR/USVI)              |
+| **formato**                      | NGS bin LE (cabeçalho 44 B) → GEO1 `int16` cm com máscara (bitmap 100% válido nesta fonte)                                                      |
+| **tamanho**                      | 4.559.253 B (`public/geoid/candidates/us-geoid18-2019.geo1`, 2.145.121 nós)                                                                     |
+| **URL**                          | `https://www.ngs.noaa.gov/GEOID/GEOID18/`                                                                                                       |
+| **fonte**                        | `https://www.ngs.noaa.gov/PC_PROD/GEOID18/Format_pc/g2018u0.bin` — 34.297.008 B, sha256 `66cf840f…dc91`                                         |
+| **data do modelo**               | 2019-11-25 (`last-modified` da fonte)                                                                                                           |
+| **licença (id)**                 | `US-GOV-PUBLIC`                                                                                                                                 |
+| **licença (url)**                | `https://oceanservice.noaa.gov/disclaimer.html` (NOAA/NOS)                                                                                      |
+| **licença (texto)**              | "Information presented on this website is considered public information and may be distributed or copied, unless specifically noted otherwise." |
+| **licença (redistribution)**     | `verified`                                                                                                                                      |
+| **atribuição**                   | NOAA / National Geodetic Survey (NGS)                                                                                                           |
+| **oráculo de paridade (G2)**     | **não há** — a API do NGS não foi confirmada; `verification: 'fidelity-only'`, sem selo "oficial"                                               |
+| **status**                       | `candidate`                                                                                                                                     |
+| **motivo**                       | fonte aberta e reconhecida pelo adapter `ngs-bin` desde S6; candidato publicado para o gate G1, fora do precache e da UI                        |
+
+**Gate G1 (fidelidade), medido em 2026-12-03.** O `.geo1` foi comparado com a grade-fonte 2′
+decimada em **540 pontos** (520 pseudoaleatórios com semente `20191125` + 20 nós exatos) e, com a
+fonte em cache, nos **2.145.121 nós**:
+
+| métrica                    | resultado     | teto |
+| -------------------------- | ------------- | ---- |
+| `max │Δ│` (quantização cm) | **0,5001 cm** | 1,0  |
+| `P95 │Δ│`                  | **0,475 cm**  | 0,6  |
+
+O erro é só o da quantização `int16` (`round(N/0,01 m)` → ±0,5 cm); a média 2×2 desloca o valor
+para o centro da célula a NE (+30″), com viés medido de `max 29,63 cm` / `P95 1,20 cm` em relevo
+forte. Esse viés está no manifesto (`gate.smoothingMaxCm`) e **não** é diluído no G1 — quem usar o
+candidato deve saber que ele é uma versão 2′ suavizada, não o nó 1′ oficial.
+
+**Sem selo "oficial".** Não há oráculo independente confirmado para G2: o manifesto declara
+`verification: 'fidelity-only'` e `gateG2.status: 'not-run'`. O modelo continua `candidate` — não
+entra em `includeAssets`, não é precacheado e não é referenciado pela UI. Reprodução:
+`node scripts/build-geoid-grid.mjs --build us-geoid18 --write`.
 
 ## 6. `linz-nzgeoid2016` — NZGeoid2016
 
-| Campo                            | Valor                                                                                        |
-| -------------------------------- | -------------------------------------------------------------------------------------------- |
-| **id**                           | `linz-nzgeoid2016`                                                                           |
-| **nome**                         | NZGeoid2016                                                                                  |
-| **provedor**                     | Toitū Te Whenua — Land Information New Zealand (LINZ)                                        |
-| **grandeza**                     | ζ — quase-geoide                                                                             |
-| **altura resultante**            | ortométrica (NZVD2016)                                                                       |
-| **datum**                        | NZVD2016 — **VERIFICAR** realização                                                          |
-| **resolução nativa → embarcada** | 1′ — **VERIFICAR** → não embarcado                                                           |
-| **cobertura**                    | Nova Zelândia — **VERIFICAR** máscara oficial                                                |
-| **formato**                      | grade oficial LINZ — **VERIFICAR** layout                                                    |
-| **tamanho estimado**             | a medir — **VERIFICAR**                                                                      |
-| **URL**                          | `https://www.linz.govt.nz/` — **VERIFICAR** página direta do NZGeoid2016                     |
-| **data do modelo**               | 2016 — **VERIFICAR**                                                                         |
-| **licença (id)**                 | `LINZ-NZGEOID2016-TERMS`                                                                     |
-| **licença (url)**                | `https://www.linz.govt.nz/`                                                                  |
-| **licença (texto)**              | não lido — **VERIFICAR**                                                                     |
-| **licença (redistribution)**     | `unverified`                                                                                 |
-| **nota de licença**              | não foi possível ler o texto oficial nesta sessão (timeout/404); verificar antes de embarcar |
-| **oráculo de paridade**          | **VERIFICAR** oráculo independente (LINZ coordinate converter)                               |
-| **status**                       | `candidate`                                                                                  |
-| **motivo**                       | modelo oficial neozelandês; bloqueado até a leitura do termo da LINZ                         |
+| Campo                            | Valor                                                                                                                                                                                                |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **id**                           | `linz-nzgeoid2016`                                                                                                                                                                                   |
+| **nome**                         | NZGeoid2016                                                                                                                                                                                          |
+| **provedor**                     | Toitū Te Whenua — Land Information New Zealand (LINZ)                                                                                                                                                |
+| **grandeza**                     | ζ — quase-geoide                                                                                                                                                                                     |
+| **altura resultante**            | normal (`H = h − ζ`); NZVD2016 é descrito pela LINZ como normal-ortométrico                                                                                                                          |
+| **datum**                        | NZVD2016                                                                                                                                                                                             |
+| **resolução nativa → embarcada** | 1′ (1801×2101, header em arcmin) → 2′ (901×1051, média 2×2) no candidato GEO1                                                                                                                        |
+| **cobertura**                    | 160°E–190°E, 25°S–60°S — retângulo oficial; **cruza o antimeridiano**                                                                                                                                |
+| **formato**                      | ASCII LINZ `.sid` (`nrows ncols lat0 lon0 dlat dlon`) → GEO1 int16 cm, orientation 0                                                                                                                 |
+| **tamanho**                      | 1.894.598 B (candidato GEO1 2′, 946.951 nós); fonte `.sid` 38.219.332 B                                                                                                                              |
+| **URL**                          | `https://www.linz.govt.nz/sites/default/files/nzgeoid2016_sid_0.zip`                                                                                                                                 |
+| **data do modelo**               | 2016                                                                                                                                                                                                 |
+| **licença (id)**                 | `CC-BY-4.0`                                                                                                                                                                                          |
+| **licença (url)**                | `https://www.linz.govt.nz/products-services/data/licensing-and-using-data`                                                                                                                           |
+| **licença (texto)**              | "You can use, remix, distribute, and build on Toitū Te Whenua data, even commercially, as much as you like via our open Creative Commons license – as long as you credit us as the original source." |
+| **licença (redistribution)**     | `verified`                                                                                                                                                                                           |
+| **atribuição**                   | © Toitū Te Whenua Land Information New Zealand (LINZ)                                                                                                                                                |
+| **oráculo de paridade**          | nenhum — conversor da LINZ não foi exercitado; **G1 fidelity-only**, G2 não executado                                                                                                                |
+| **status**                       | `candidate`                                                                                                                                                                                          |
+| **verificação**                  | `fidelity-only`                                                                                                                                                                                      |
+| **motivo**                       | modelo oficial neozelandês, licença aberta; candidato fora do precache e da UI até o gate de integração                                                                                              |
+
+**Antimeridiano e G1.** O arquivo oficial cobre 160°E–190°E: a coluna de 180° é uma só e
+`-180°` consulta o mesmo nó. O adapter preserva `row 0 = norte`; o build inverte as linhas para
+`orientation 0` (row 0 = sul, `lat0 = -60`) e mantém a longitude **leste contínua** 160→190. O
+leitor GEO1 enrola a consulta quando a borda leste passa de 180°, então 179,9°E e 179,9°W caem
+em colunas distintas (sem espelhamento). O G1 compara o `.geo1` com a **fonte decimada 2′**:
+
+| gate                               | amostras | max \|Δ\| |      P95 | observação                                             |
+| ---------------------------------- | -------: | --------: | -------: | ------------------------------------------------------ |
+| aleatórios (seed `0x4e5a32303136`) |      600 |  0,492 cm | 0,368 cm | teto 1,0 / 0,6 cm                                      |
+| nós exatos                         |       30 |  0,492 cm |        — | inclui 180° e 179,966°W                                |
+| antimeridiano                      |       20 |  0,492 cm |        — | separação mínima entre lados 11,0 cm; 180°/-180° Δ = 0 |
+
+A decimação 2×2 tem viés de meia célula em relação ao arquivo de 1′ original (max 21,28 cm,
+P95 7,26 cm em 600 pontos) — inerente à média de bloco ancorada no nó par e **fora do G1**, que é
+contra a fonte decimada. Está registrado no manifesto (`gate.decimationMaxCm`).
 
 ## 7. `ngs-napgd2022` — GEOID2022 (NAPGD2022)
 
@@ -245,17 +284,28 @@ Só identidade, motivo e fonte — sem ficha técnica, porque não entram no pro
    resposta, `redistribution` fica `unverified` e o `actionRequired` não sai do código.
 2. **NGA (EGM2008/EGM96).** Transcrever o termo de uso e decidir se o texto cobre a reamostragem
    10′ embarcada em `public/geoid/`.
-3. **NRCan, NGS e LINZ.** Transcrever a cláusula de permissão (OGL-Canadá, termo NGS, termo LINZ)
-   antes de qualquer download no build.
+3. **NRCan.** Transcrever a cláusula de permissão (OGL-Canadá) antes de qualquer download no
+   build. O NGS já foi lido: `US-GOV-PUBLIC` (`verified`). A LINZ também: `CC-BY-4.0`
+   (`verified`, atribuição obrigatória).
 4. **Campos `VERIFICAR`.** Resolução, cobertura, formato e data de cada candidato estrangeiro
-   precisam ser confirmados na documentação oficial — hoje são hipóteses de trabalho.
+   precisam ser confirmados na documentação oficial — hoje são hipóteses de trabalho. O GEOID18
+   já foi reconfirmado (1′, 2041×4201, CONUS) e o NZGeoid2016 também (1′, 1801×2101, 25°S–60°S,
+   160°E–190°E); nenhum dos dois está mais nesta lista.
 5. **Oráculos.** Nenhum candidato estrangeiro tem oráculo de paridade definido neste documento.
+   O GEOID18 (NGS) e o NZGeoid2016 (LINZ) são `fidelity-only` (G1) porque as APIs/conversores
+   oficiais não foram confirmados; sem G2 eles não ganham selo "oficial".
 
 ## Verificação automatizada
 
 ```bash
-npm run check:geoid                                        # tabela status × licença + gate
-npm run test:slice src/lib/__tests__/geoidCatalog.test.ts   # invariantes do catálogo
+node scripts/build-geoid-grid.mjs --build us-geoid18 --write   # candidato + amostra do G1
+node scripts/build-geoid-grid.mjs --check-fidelity us-geoid18  # G1 (520 + 20 nós; fonte ou fixture)
+npm run test:slice src/lib/__tests__/geoid18Fidelity.test.ts   # G1 (540 amostras + 2.145.121 nós)
+node scripts/build-geoid-grid.mjs --build nz-nzgeoid2016 --write
+node scripts/build-geoid-grid.mjs --check-fidelity nz-nzgeoid2016  # G1 (600 + 30 nós + antimeridiano)
+npm run test:slice src/lib/__tests__/nzgeoid2016Fidelity.test.ts  # G1 portátil (520 + 30 + 20)
+npm run check:geoid                                            # tabela status × licença + gate
+npm run test:slice src/lib/__tests__/geoidCatalog.test.ts       # invariantes do catálogo
 ```
 
 O CLI ainda **não** faz parte de `npm run verify`; entra quando S2–S8 estabilizarem o catálogo.

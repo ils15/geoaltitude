@@ -1,0 +1,97 @@
+{
+  "format": "GEO1",
+  "formatVersion": 1,
+  "arquivo": "nz-nzgeoid2016.geo1",
+  "bytes": 1894598,
+  "sha256": "8cab62f913798ef9196837f6fd1172e65d9be50ee47e3c56103b95517eaf9a64",
+  "binaryId": "nzgeoid2016",
+  "status": "candidate",
+  "verification": "fidelity-only",
+  "modelo": {
+    "id": "nzgeoid2016",
+    "idCompleto": "nzgeoid2016",
+    "title": "NZGeoid2016",
+    "provider": "Toitū Te Whenua — Land Information New Zealand (LINZ)",
+    "licenseId": "CC-BY-4.0",
+    "licenseText": "CC BY 4.0 — © Toitū Te Whenua Land Information New Zealand (LINZ)",
+    "licenseUrl": "https://www.linz.govt.nz/products-services/data/licensing-and-using-data",
+    "attribution": "© Toitū Te Whenua Land Information New Zealand (LINZ)",
+    "datum": "NZVD2016",
+    "region": "Nova Zelândia",
+    "heightType": "NORMAL",
+    "quantity": "ZETA",
+    "kernel": "BILINEAR",
+    "version": "2016",
+    "modelDate": 0,
+    "retrievedAt": 20261203
+  },
+  "dims": {
+    "models": 1,
+    "gridCount": 1,
+    "nodes": 946951,
+    "grids": [
+      {
+        "id": "NZ",
+        "width": 901,
+        "height": 1051,
+        "nodes": 946951
+      }
+    ]
+  },
+  "datas": {
+    "modeloData": "2016",
+    "sondagemEm": "2026-12-03",
+    "geradoEm": null
+  },
+  "decimacao": {
+    "de": "1′",
+    "para": "2′",
+    "fator": 2,
+    "metodo": "média do bloco 2×2 ancorado no nó par, recortada na última linha/coluna",
+    "quantizacao": "int16 cm (scale 0.01)"
+  },
+  "antimeridiano": {
+    "cruza": true,
+    "lon0": 160,
+    "lonLeste": 190,
+    "nota": "armazenamento leste contínuo 160→190; longitude enrolada na consulta; 180° e -180° são a mesma coluna (sem duplicação nem espelhamento)"
+  },
+  "gate": {
+    "kind": "fidelity",
+    "oracle": null,
+    "reference": "fonte LINZ decimada 2′ (não o arquivo 1′ original)",
+    "seed": "0x4e5a32303136",
+    "randomPoints": 600,
+    "exactNodes": 30,
+    "seamPoints": 20,
+    "maxDeltaCm": 0.492,
+    "p95DeltaCm": 0.368,
+    "exactMaxDeltaCm": 0.492,
+    "seamMaxDeltaCm": 0.492,
+    "seamMinMirrorDeltaCm": 11,
+    "equivalentAt180Cm": 0,
+    "decimationMaxCm": 21.28,
+    "decimationP95Cm": 7.255
+  },
+  "fontes": {
+    "origem": {
+      "arquivo": "New_Zealand_Quasigeoid_2016.sid",
+      "bytes": 38219332,
+      "sha256": "c642bfd1b9f1bfaa417840ae28a9c6a4ae057033bc54469c89bd81c820a8499d",
+      "layout": "LINZ ASCII: nrows ncols lat0 lon0 dlat dlon (lat/lon em graus, passos em arcmin)",
+      "header": "2101 1801 -25.0000 160.0000 1.00 1.00"
+    },
+    "arquivo": {
+      "nome": "nzgeoid2016_sid_0.zip",
+      "bytes": 12939153,
+      "sha256": "236215ada6bcbeee422ce51bd83544bc414bcc922f76c125178fc29828d6e007",
+      "url": "https://www.linz.govt.nz/sites/default/files/nzgeoid2016_sid_0.zip"
+    },
+    "license": {
+      "id": "CC-BY-4.0",
+      "text": "You can use, remix, distribute, and build on Toitū Te Whenua data, even commercially, as much as you like via our open Creative Commons license – as long as you credit us as the original source.",
+      "url": "https://www.linz.govt.nz/products-services/data/licensing-and-using-data",
+      "attribution": "© Toitū Te Whenua Land Information New Zealand (LINZ)"
+    }
+  }
+}

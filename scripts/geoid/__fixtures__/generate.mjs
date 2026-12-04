@@ -227,11 +227,28 @@ function writeIsgFixture() {
   writeFileSync(join(DIR, 'isg-tiny.txt'), `${lines.join('\n')}\n`, 'latin1');
 }
 
+/* ------------------------------------------------------------------ */
+/* LINZ `.sid` ASCII — nrows ncols lat0 lon0 dlat dlon (passos em arcmin) */
+/* ------------------------------------------------------------------ */
+
+function writeLinzFixture() {
+  // 3 linhas (norte→sul) × 5 colunas de 30′: 179°E, 179,5°E, 180°E, 179,5°W,
+  // 179°W. A coluna 2 é a mesma longitude física que -180: uma única coluna.
+  const values = Array.from({ length: 3 * 5 }, (_, index) => index + 1);
+  const lines = [' 3 5 -10.0000 179.0000 30.00 30.00'];
+  // 10 por linha, como o arquivo oficial; a quebra não tem significado.
+  for (let index = 0; index < values.length; index += 10) {
+    lines.push(`  ${values.slice(index, index + 10).join(' ')}`);
+  }
+  writeFileSync(join(DIR, 'linz-tiny.sid'), `${lines.join('\n')}\n`, 'latin1');
+}
+
 writeIbgeFixtures();
 writeNgsFixture();
 writeNtv2Fixture();
 writeBynFixture();
 writeGtxFixture();
 writeIsgFixture();
+writeLinzFixture();
 
 console.log(`fixtures gerados em ${DIR}`);

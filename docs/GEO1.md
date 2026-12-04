@@ -124,6 +124,12 @@ teste garante que todo `binaryId` é único e cabe na regra.
 `orientation 1` cobre o `GE1A` do EGM2008 (linha 0 ao norte, longitude 0..360). O leitor normaliza
 tudo para o referencial canônico do HG25: **row 0 = sul**, longitude em `[−180, 180)`.
 
+Uma grade `orientation 0` cuja borda leste passa de 180° (caso do `NZGeoid2016`, 160°E–190°E,
+`lon0 = 160`) é armazenada com a longitude **leste contínua** e o leitor enrola a consulta para
+`[lon0, lon0+360)` antes de calcular a coluna — o mesmo tratamento da `orientation 1`. Sem isso,
+179,9°W cairia fora do retângulo. Para grades que não cruzam o antimeridiano (Brasil), o caminho
+continua idêntico e preserva o último bit da spline.
+
 ## 5. Enumerações
 
 | Campo        | Código | Nome              | Significado                                     |

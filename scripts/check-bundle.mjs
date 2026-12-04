@@ -40,7 +40,10 @@
  *   o) `egm2008-10.bin` (4,7 MB) entrar no precache — o teto de 4 MiB esconderia
  *      a regressão até o próximo visitante pagar o download;
  *   p) o precache total (somatório dos arquivos referenciados por `dist/sw.js`
- *      em disco) passar de 7 MiB — instalação offline cresce sem limite.
+ *      em disco) passar de 7 MiB — instalação offline cresce sem limite;
+ *   q) um `.geo1` de **candidato** em `dist/geoid/candidates/` (ex.:
+ *      `us-geoid18-2019.geo1`) entrar no precache — candidato não é referenciado
+ *      pela UI nem por `includeAssets`, então o install não pode pagar o download.
  *
  * Uso: node scripts/check-bundle.mjs [--dir=dist]
  */
@@ -78,6 +81,13 @@ const GEO1_BIN_RE = /^br-hgeohnor2025-v\d+\.geo1$/;
 /** Grade global pesada que deve ficar FORA do precache (rota `egm2008-grid`). */
 const EGM2008_BIN = 'egm2008-10.bin';
 
+/**
+ * Candidatos GEO1 (`public/geoid/candidates/`): fora do precache e fora da UI.
+ * A lista de nomes sai do `dist/`, então qualquer candidato novo (US, NZ, …)
+ * entra no guard sem precisar editar este script.
+ */
+const CANDIDATE_GEO1_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*\.geo1$/;
+
 /** Hash emitido pelo bundler: 8 caracteres base64-url. */
 const H = '[A-Za-z0-9_-]{8}';
 
@@ -112,6 +122,13 @@ const PRECACHED_CHUNKS = ['entry', 'egm96', 'preloadHelper', 'report'];
 const dirArg = process.argv.find((a) => a.startsWith('--dir='));
 const distDir = join(ROOT, dirArg ? dirArg.slice('--dir='.length) : 'dist');
 const assetsDir = join(distDir, 'assets');
+const candidateDir = join(distDir, 'geoid/candidates');
+/** Candidatos copiados para o build (`public/geoid/candidates/`). */
+const candidateFiles = existsSync(candidateDir)
+  ? readdirSync(candidateDir)
+      .filter((file) => CANDIDATE_GEO1_RE.test(file))
+      .sort()
+  : [];
 
 const kb = (bytes) => `${(bytes / 1024).toFixed(1)} kB`;
 const mb = (bytes) => `${(bytes / MB).toFixed(2)} MB`;
@@ -307,6 +324,15 @@ if (!existsSync(swPath)) {
   // teto de 4 MiB mascararia a regressão até o próximo visitante pagar a conta.
   if (precache.some((n) => n === EGM2008_BIN))
     failures.push(`dist/sw.js precacheia \`${EGM2008_BIN}\` (4,7 MB; deve ficar sob demanda na rota egm2008-grid)`);
+
+  // Candidatos não são referenciados pela UI: nenhum `.geo1` de candidato pode
+  // entrar no install (o app não o busca, então o precache só onera o visitante).
+  const candidatePrecached = precache.filter((name) => candidateFiles.includes(name));
+  if (candidatePrecached.length > 0)
+    failures.push(
+      `dist/sw.js precacheia candidato(s) GEO1 (${list(candidatePrecached)}); ` +
+        'candidato fica em public/geoid/candidates/ e não entra no precache nem na UI'
+    );
 }
 
 // ------------------------------------------ integridade da grade GEO1 em dist

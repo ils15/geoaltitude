@@ -74,13 +74,39 @@ describe('catálogo de geoides — licença', () => {
     }
   });
 
-  it('AUSGeoid2020 é o único candidato com redistribuição verificada', () => {
+  it('AUSGeoid2020, GEOID18 e NZGeoid2016 são os candidatos com redistribuição verificada', () => {
     const verified = CANDIDATES.filter((entry) => entry.license.redistribution === 'verified');
-    expect(verified.map((entry) => entry.id)).toEqual(['ga-ausgeoid2020']);
+    expect(verified.map((entry) => entry.id)).toEqual(['ga-ausgeoid2020', 'ngs-geoid18', 'linz-nzgeoid2016']);
     const ga = viablesById('ga-ausgeoid2020');
     expect(ga.license.id).toBe('CC-BY-4.0');
     expect(ga.license.text).toContain('Creative Commons Attribution 4.0 International Licence');
     expect(ga.license.attribution).toContain('Geoscience Australia');
+
+    const us = viablesById('ngs-geoid18');
+    expect(us.license.id).toBe('US-GOV-PUBLIC');
+    expect(us.license.url).toBe('https://oceanservice.noaa.gov/disclaimer.html');
+    expect(us.license.text).toContain('considered public information and may be distributed or copied');
+    expect(us.status).toBe('candidate');
+    expect(us.bytes).toBe(4559253);
+    expect(us.resolutionNative).toBe('1′ (g2018u0.bin, 2041×4201, IKIND=1)');
+    expect(us.resolutionShipped).toContain('2′');
+    expect(us.datum).toBe('NAD83(2011)/NAVD88');
+    // Sem oráculo independente o candidato não pode alegar paridade.
+    expect(us.parityOracle).toContain('G2 não executado');
+
+    const nz = viablesById('linz-nzgeoid2016');
+    expect(nz.license.id).toBe('CC-BY-4.0');
+    expect(nz.license.attribution).toContain('Toitū Te Whenua');
+    expect(nz.license.text).toContain('even commercially');
+    expect(nz.bytes).toBe(1894598);
+    expect(nz.resolutionNative).toContain('1′');
+    expect(nz.resolutionShipped).toContain('2′');
+    expect(nz.datum).toBe('NZVD2016');
+    expect(nz.verification).toBe('fidelity-only');
+    expect(nz.parityOracle).toContain('G2 não executado');
+    // O candidato NZ é embarcado como ζ (altura normal), não ortométrica.
+    expect(nz.quantity).toBe('ζ');
+    expect(nz.heightType).toBe('normal');
   });
 });
 
@@ -94,12 +120,18 @@ describe('catálogo de geoides — grandeza e altura', () => {
     }
   });
 
-  it('hgeoHNOR2025 entrega altura normal (ζ); os geoides estrangeiros, ortométrica (N ou ζ)', () => {
+  it('hgeoHNOR2025 e NZGeoid2016 entregam altura normal (ζ); os demais, ortométrica', () => {
     const ibge = viablesById('ibge-hgeohnor2025');
     expect(ibge.quantity).toBe('ζ');
     expect(ibge.heightType).toBe('normal');
 
-    for (const entry of viableEntries.filter((candidate) => candidate.id !== 'ibge-hgeohnor2025')) {
+    const nz = viablesById('linz-nzgeoid2016');
+    expect(nz.quantity).toBe('ζ');
+    expect(nz.heightType).toBe('normal');
+
+    for (const entry of viableEntries.filter(
+      (candidate) => candidate.id !== 'ibge-hgeohnor2025' && candidate.id !== 'linz-nzgeoid2016'
+    )) {
       expect(entry.heightType).toBe('orthometric');
     }
   });
@@ -158,6 +190,16 @@ describe('catálogo de geoides — mutações detectadas', () => {
     const broken = { ...ibge, quantity: undefined, heightType: undefined } as unknown as GeoidCatalogEntry;
 
     expect(codesFor([broken])).toEqual(expect.arrayContaining(['missing-quantity', 'missing-height-type']));
+  });
+
+  it('detecta `bytes` declarado inválido', () => {
+    const us = viablesById('ngs-geoid18');
+    const zero: GeoidCatalogEntry = { ...us, bytes: 0 };
+    const fractional: GeoidCatalogEntry = { ...us, bytes: 4559253.5 };
+
+    expect(codesFor([zero])).toContain('bytes-invalid');
+    expect(codesFor([fractional])).toContain('bytes-invalid');
+    expect(codesFor([us])).toEqual([]);
   });
 });
 

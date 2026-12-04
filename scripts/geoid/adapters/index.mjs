@@ -18,10 +18,11 @@ import ntv2 from './ntv2.mjs';
 import byn from './byn.mjs';
 import gtx from './gtx.mjs';
 import isgAsc from './isg-asc.mjs';
+import linzSid from './linz-sid.mjs';
 
 export const FIXTURES_DIR = fileURLToPath(new URL('../__fixtures__/', import.meta.url));
 
-export const ADAPTERS = Object.freeze([ibgeAsc, ngsBin, ntv2, byn, gtx, isgAsc]);
+export const ADAPTERS = Object.freeze([ibgeAsc, ngsBin, ntv2, byn, gtx, isgAsc, linzSid]);
 
 export const ADAPTER_IDS = Object.freeze(ADAPTERS.map((adapter) => adapter.id));
 

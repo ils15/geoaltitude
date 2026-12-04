@@ -118,6 +118,7 @@ interface FixtureCase {
   readonly lonStep: number;
   readonly firstValue: number;
   readonly lastValue: number;
+  readonly orientation: 'ROW0_SOUTH' | 'ROW0_NORTH';
 }
 
 const FIXTURE_CASES: readonly FixtureCase[] = [
@@ -132,6 +133,7 @@ const FIXTURE_CASES: readonly FixtureCase[] = [
     lonStep: 5 / 60,
     firstValue: -3,
     lastValue: -3,
+    orientation: 'ROW0_SOUTH',
   },
   {
     adapter: 'ngs-bin',
@@ -144,6 +146,7 @@ const FIXTURE_CASES: readonly FixtureCase[] = [
     lonStep: 0.25,
     firstValue: -1,
     lastValue: 0.1,
+    orientation: 'ROW0_SOUTH',
   },
   {
     adapter: 'ntv2',
@@ -156,6 +159,7 @@ const FIXTURE_CASES: readonly FixtureCase[] = [
     lonStep: 1,
     firstValue: 30.87,
     lastValue: 277.83,
+    orientation: 'ROW0_SOUTH',
   },
   {
     adapter: 'byn',
@@ -168,6 +172,7 @@ const FIXTURE_CASES: readonly FixtureCase[] = [
     lonStep: 1,
     firstValue: 16,
     lastValue: 12,
+    orientation: 'ROW0_SOUTH',
   },
   {
     adapter: 'gtx',
@@ -180,6 +185,7 @@ const FIXTURE_CASES: readonly FixtureCase[] = [
     lonStep: 1,
     firstValue: 1,
     lastValue: 9,
+    orientation: 'ROW0_SOUTH',
   },
   {
     adapter: 'isg-asc',
@@ -192,6 +198,21 @@ const FIXTURE_CASES: readonly FixtureCase[] = [
     lonStep: 1,
     firstValue: 1,
     lastValue: 9,
+    orientation: 'ROW0_SOUTH',
+  },
+  {
+    // Exceção deliberada: o SID da LINZ é norte→sul e o build inverte as linhas.
+    adapter: 'linz-sid',
+    file: 'linz-tiny.sid',
+    width: 5,
+    height: 3,
+    lat0: -10,
+    lon0: 179,
+    latStep: 0.5,
+    lonStep: 0.5,
+    firstValue: 1,
+    lastValue: 15,
+    orientation: 'ROW0_NORTH',
   },
 ];
 
@@ -227,8 +248,16 @@ function cloneBuffer(buffer: Buffer): Buffer {
 }
 
 describe('contrato dos adapters', () => {
-  it('registra os seis adapters da fatia, sem duplicata', () => {
-    expect([...adapters.ADAPTER_IDS].sort()).toEqual(['byn', 'gtx', 'ibge-asc', 'isg-asc', 'ngs-bin', 'ntv2']);
+  it('registra os sete adapters da fatia, sem duplicata', () => {
+    expect([...adapters.ADAPTER_IDS].sort()).toEqual([
+      'byn',
+      'gtx',
+      'ibge-asc',
+      'isg-asc',
+      'linz-sid',
+      'ngs-bin',
+      'ntv2',
+    ]);
     expect(new Set(adapters.ADAPTER_IDS).size).toBe(adapters.ADAPTER_IDS.length);
   });
 
@@ -244,7 +273,7 @@ describe('contrato dos adapters', () => {
     expect(parsed.grids).toHaveLength(1);
 
     const grid = parsed.grids[0];
-    expect(grid.orientation).toBe('ROW0_SOUTH');
+    expect(grid.orientation).toBe(testCase.orientation);
     expect(grid.dtype).toBe('FLOAT32');
     expect(grid.width).toBe(testCase.width);
     expect(grid.height).toBe(testCase.height);
@@ -296,7 +325,7 @@ describe('canários', () => {
   it('todos os canários de todos os fixtures passam', () => {
     const report = adapters.selfTest();
     expect(report.rows.filter((row) => !row.ok)).toEqual([]);
-    expect(report.total).toBe(24);
+    expect(report.total).toBe(28);
     expect(report.passed).toBe(report.total);
   });
 

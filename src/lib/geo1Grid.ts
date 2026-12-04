@@ -405,7 +405,12 @@ function fractionalPosition(grid: Geo1GridDescriptor, lat: number, lon: number):
   if (lat < grid.lat0 - INDEX_EPSILON || lat > maxLat + INDEX_EPSILON) return null;
 
   // Orientation 1 guarda lon em 0..360; enrole a consulta para [lon0, lon0+360).
-  const lonValue = grid.orientation === 'ROW0_NORTH' ? wrapLongitude(lon, grid.lon0) : lon;
+  // Uma grade orientation 0 que cruza o antimeridiano (borda leste > 180, caso
+  // do NZGeoid2016 em 160..190) também precisa do mesmo enrolamento: sem ele,
+  // 179,9°W cairia fora do retângulo. Para grades que não cruzam (Brasil), o
+  // caminho continua exatamente o antigo e preserva o último bit da spline.
+  const crossesAntimeridian = grid.lon0 + (grid.width - 1) * grid.lonStep > 180;
+  const lonValue = grid.orientation === 'ROW0_NORTH' || crossesAntimeridian ? wrapLongitude(lon, grid.lon0) : lon;
   const rawFx = (lonValue - grid.lon0) / grid.lonStep;
   const rawFy = (lat - grid.lat0) / grid.latStep;
   if (!Number.isFinite(rawFx) || !Number.isFinite(rawFy)) return null;

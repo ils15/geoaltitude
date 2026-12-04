@@ -387,6 +387,33 @@ describe('GEO1 — normalização de orientação', () => {
     expect(wrapped.value).toBe(canonical.value);
   });
 
+  it('orientation 0 que cruza o antimeridiano enrola a longitude sem espelhar', () => {
+    // Grade 179°E → 182°E (= 178°W) com valor crescente por coluna.
+    // Sem o enrolamento, 179,9°W ficaria fora do retângulo ou no lado errado.
+    const model = parseGeo1Grid(
+      buildGeo1({
+        width: 4,
+        height: 2,
+        lat0: 0,
+        lon0: 179,
+        latStep: 1,
+        lonStep: 1,
+        value: (col) => 10 + col,
+      })
+    );
+
+    expect(sampleOrFail(model, MODEL_ID, 0.5, 180.5).value).toBeCloseTo(11.5, 12);
+    // 180,5°E e 179,5°W são a mesma longitude física: mesmo valor.
+    expect(sampleOrFail(model, MODEL_ID, 0.5, -179.5).value).toBeCloseTo(11.5, 12);
+    // O espelho (179,5°E) tem outro valor; se -179,5 devolvesse 10,5 haveria espelhamento.
+    expect(sampleOrFail(model, MODEL_ID, 0.5, 179.5).value).toBeCloseTo(10.5, 12);
+    // 180° e -180° são a mesma coluna, não duas colunas duplicadas.
+    expect(sampleOrFail(model, MODEL_ID, 0.5, 180).value).toBeCloseTo(11, 12);
+    expect(sampleOrFail(model, MODEL_ID, 0.5, -180).value).toBeCloseTo(11, 12);
+    expect(model.coverage(MODEL_ID, 0.5, -179.5)).toBe(true);
+    expect(model.coverage(MODEL_ID, 0.5, -177.5)).toBe(false);
+  });
+
   it('orientation 0 preserva lon0 cru (Object.is), sem normalizar o último bit', () => {
     // -74.958333 não é múltiplo de 2⁻⁴³: `normalizeLongitude` o deslocaria para
     // -74.95833299999998 e mudaria o último bit da spline.

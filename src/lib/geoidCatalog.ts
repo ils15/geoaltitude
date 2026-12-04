@@ -61,6 +61,18 @@ export interface GeoidCatalogEntry {
   coverage: string;
   format: string;
   estimatedSize: string;
+  /**
+   * Tamanho do artefato GEO1 já construído para o modelo candidato/embarcado.
+   * Ausente enquanto nenhum artefato existe; `estimatedSize` continua sendo a
+   * estimativa textual de due diligence.
+   */
+  bytes?: number;
+  /**
+   * Nível de verificação executado no artefato embarcado/candidato:
+   * `fidelity-only` (G1 contra a fonte, sem oráculo independente) ou `parity`
+   * (G1 + G2 contra uma autoridade externa). Ausente quando não há artefato.
+   */
+  verification?: 'fidelity-only' | 'parity';
   url: string;
   /** Data do modelo (ISO quando conhecida), não a data de download. */
   modelDate: string;
@@ -95,7 +107,8 @@ export type GeoidViolationCode =
   | 'rejected-missing-source'
   | 'rejected-source-not-https'
   | 'missing-quantity'
-  | 'missing-height-type';
+  | 'missing-height-type'
+  | 'bytes-invalid';
 
 export interface GeoidCatalogViolation {
   id: string;
@@ -134,7 +147,7 @@ export const GEOID_CATALOG = [
     status: 'shipped',
     note: 'Modelo oficial do Brasil, já em produção via API e grade local.',
     actionRequired:
-      'Consultar o IBGE sobre licença de redistribuição de obra derivada; enquanto isso a redistribuição permanece unverified.',
+      'Consultar o IBGE sobre licença de redistribuição de obra derivada; consulta formal preparada em 2026-12-03 em docs/geoides/CONSULTA-IBGE.md, aguardando resposta — enquanto isso a redistribuição permanece unverified.',
   },
   {
     id: 'egm2008',
@@ -217,21 +230,31 @@ export const GEOID_CATALOG = [
     provider: 'NOAA / National Geodetic Survey (NGS)',
     quantity: 'N',
     heightType: 'orthometric',
-    datum: 'NAVD 88 (NAD83(2011))',
-    resolutionNative: '1′ — VERIFICAR na documentação oficial',
-    coverage: 'EUA — VERIFICAR cobertura (CONUS, AK, HI, PR/USVI)',
-    format: 'Grade oficial NGS — VERIFICAR layout',
-    estimatedSize: 'a medir — VERIFICAR',
+    datum: 'NAD83(2011)/NAVD88',
+    resolutionNative: '1′ (g2018u0.bin, 2041×4201, IKIND=1)',
+    resolutionShipped: '2′ — derivada de 1′ por média de 4 vizinhos (candidato GEO1)',
+    coverage: 'EUA — CONUS (g2018u0.bin); Alasca, Havaí e PR/USVI são grades separadas, não embarcadas',
+    format: 'NGS bin LE (header 44 B) → GEO1 int16 cm com máscara',
+    estimatedSize: '4.559.253 B (candidato GEO1 2′ com máscara, 2.145.121 nós)',
+    bytes: 4559253,
     url: 'https://www.ngs.noaa.gov/GEOID/GEOID18/',
-    modelDate: '2018 — VERIFICAR',
+    modelDate: '2019-11-25',
     license: {
-      id: 'NGS-GEOID18-TERMS',
-      url: 'https://www.ngs.noaa.gov/GEOID/GEOID18/',
-      redistribution: 'unverified',
-      note: 'não foi possível ler o texto oficial nesta sessão (timeout/404); verificar antes de embarcar',
+      id: 'US-GOV-PUBLIC',
+      url: 'https://oceanservice.noaa.gov/disclaimer.html',
+      text:
+        'Information presented on this website is considered public information and may be distributed or copied, ' +
+        'unless specifically noted otherwise.',
+      redistribution: 'verified',
+      attribution: 'NOAA / National Geodetic Survey (NGS)',
+      note: 'frase lida na página de disclaimer do NOAA/NOS (órgão pai do NGS); cobre redistribuição e cópia do binário',
     },
-    parityOracle: 'VERIFICAR oráculo independente (NGS Geoid Interpolation service)',
+    parityOracle:
+      'sem oráculo independente confirmado — a API do NGS não foi validada em 2026-12-03; gate G2 não executado',
     status: 'candidate',
+    note:
+      'Candidato gerado em S7: fidelity-only (G1) contra a fonte 2′ decimada, sem selo "oficial" — ' +
+      'não entra em includeAssets, não é precacheado e não é referenciado pela UI.',
   },
   {
     id: 'linz-nzgeoid2016',
@@ -239,22 +262,34 @@ export const GEOID_CATALOG = [
     name: 'NZGeoid2016',
     provider: 'Toitū Te Whenua — Land Information New Zealand (LINZ)',
     quantity: 'ζ',
-    heightType: 'orthometric',
+    heightType: 'normal',
     datum: 'NZVD2016',
-    resolutionNative: '1′ — VERIFICAR na documentação oficial',
-    coverage: 'Nova Zelândia — VERIFICAR máscara oficial',
-    format: 'Grade oficial LINZ — VERIFICAR layout',
-    estimatedSize: 'a medir — VERIFICAR',
-    url: 'https://www.linz.govt.nz/',
-    modelDate: '2016 — VERIFICAR',
+    resolutionNative: '1′ (1801×2101, header em arcmin)',
+    resolutionShipped: '2′ — média 2×2 (901×1051) no candidato GEO1',
+    coverage: '160°E–190°E, 25°S–60°S — retângulo oficial; cruza o antimeridiano',
+    format: 'LINZ ASCII `.sid` → GEO1 int16 cm (orientation 0, lon 160→190)',
+    estimatedSize: '1.894.598 B (candidato GEO1 2′, 946.951 nós)',
+    bytes: 1894598,
+    url: 'https://www.linz.govt.nz/sites/default/files/nzgeoid2016_sid_0.zip',
+    modelDate: '2016',
     license: {
-      id: 'LINZ-NZGEOID2016-TERMS',
-      url: 'https://www.linz.govt.nz/',
-      redistribution: 'unverified',
-      note: 'não foi possível ler o texto oficial nesta sessão (timeout/404); verificar antes de embarcar',
+      id: 'CC-BY-4.0',
+      url: 'https://www.linz.govt.nz/products-services/data/licensing-and-using-data',
+      text:
+        'You can use, remix, distribute, and build on Toitū Te Whenua data, even commercially, as much as you like ' +
+        'via our open Creative Commons license – as long as you credit us as the original source.',
+      redistribution: 'verified',
+      attribution: '© Toitū Te Whenua Land Information New Zealand (LINZ)',
+      note: 'frase de licenciamento lida no snapshot oficial da LINZ (2026-12-03); CC BY 4.0 exige atribuição',
     },
-    parityOracle: 'VERIFICAR oráculo independente (LINZ coordinate converter)',
+    parityOracle:
+      'sem oráculo independente confirmado — conversor da LINZ não foi exercitado; gate G1 de fidelidade contra a fonte decimada, G2 não executado',
     status: 'candidate',
+    verification: 'fidelity-only',
+    note:
+      'Candidato gerado em S8a: G1 contra a fonte 2′ decimada (max 0,492 cm, P95 0,368 cm), ' +
+      'antimeridiano provado em 20 pontos — não entra em includeAssets, não é precacheado nem referenciado pela UI. ' +
+      'NZVD2016 é normalmente descrito como normal-ortométrico; o app trata ζ como altura normal (H = h − ζ).',
   },
   {
     id: 'ngs-napgd2022',
@@ -430,6 +465,14 @@ export function findCatalogViolations(entries: readonly AnyGeoidEntry[]): GeoidC
 
     if (isBlank(entry.heightType)) {
       violations.push({ id: entry.id, code: 'missing-height-type', message: 'heightType ausente' });
+    }
+
+    if (entry.bytes !== undefined && (!Number.isInteger(entry.bytes) || entry.bytes <= 0)) {
+      violations.push({
+        id: entry.id,
+        code: 'bytes-invalid',
+        message: `bytes="${String(entry.bytes)}" deve ser inteiro positivo quando declarado`,
+      });
     }
 
     if (entry.status === 'shipped' && entry.license.redistribution !== 'verified' && isBlank(entry.actionRequired)) {

@@ -1,0 +1,95 @@
+{
+  "format": "GEO1",
+  "formatVersion": 1,
+  "arquivo": "us-geoid18-2019.geo1",
+  "bytes": 4559253,
+  "sha256": "ca037846490de8f212eb0c1ea9fe961835a8c250a3a03d76a7671788f952424c",
+  "binaryId": "geoid18",
+  "gradeVersao": "2019",
+  "verification": "fidelity-only",
+  "modelDate": "2019-11-25",
+  "sourceSha256": "66cf840fc1e7b01e8231f3588cab499d0ae72756fa0668db38caad9a3014dc91",
+  "sourceBytes": 34297008,
+  "license": {
+    "id": "US-GOV-PUBLIC",
+    "url": "https://oceanservice.noaa.gov/disclaimer.html",
+    "text": "Information presented on this website is considered public information and may be distributed or copied, unless specifically noted otherwise.",
+    "redistribution": "verified",
+    "attribution": "NOAA / National Geodetic Survey (NGS)"
+  },
+  "modelo": {
+    "id": "geoid18",
+    "idCompleto": "us-geoid18",
+    "title": "GEOID18 (CONUS)",
+    "provider": "NOAA / National Geodetic Survey (NGS)",
+    "licenseId": "CUSTOM",
+    "licenseText": "Information presented on this website is considered public information and may be distributed or copied, unless specifically noted otherwise.",
+    "datum": "NAD83(2011)/NAVD88",
+    "region": "Estados Unidos — CONUS",
+    "heightType": "ORTHO",
+    "quantity": "N",
+    "kernel": "BICUBIC_LOCAL",
+    "modelDate": 20191125,
+    "retrievedAt": 20261203
+  },
+  "dims": {
+    "models": 1,
+    "gridCount": 1,
+    "nodes": 2145121,
+    "width": 2101,
+    "height": 1021,
+    "nosValidos": 2145121
+  },
+  "buildParams": {
+    "decimation": {
+      "factor": 2,
+      "sourceStepArcmin": 1,
+      "targetStepArcmin": 2,
+      "rule": "mean-4-clamped",
+      "bias": "média 2×2 desloca o valor para o centro da célula a NE (+30″ lat/lon); o viés é medido no build e registrado no manifesto, não entra no G1"
+    },
+    "quantization": {
+      "dtype": "INT16",
+      "dtypeCode": 1,
+      "scale": 0.01,
+      "unit": "m",
+      "note": "arredonda para centímetro"
+    },
+    "orientation": 0,
+    "mask": "BITMAP — válido onde os 4 nós de origem existem (100% válido nesta fonte)",
+    "seed": 20191125,
+    "samples": 540
+  },
+  "gate": {
+    "id": "G1",
+    "kind": "fidelity",
+    "maxCm": 0.5001,
+    "p95Cm": 0.475,
+    "maxToleranceCm": 1,
+    "p95ToleranceCm": 0.6,
+    "nodes": 2145121,
+    "status": "pass",
+    "smoothingMaxCm": 29.6298,
+    "smoothingP95Cm": 1.2
+  },
+  "gateG2": {
+    "kind": "parity",
+    "status": "not-run",
+    "reason": "sem oráculo independente confirmado (API do NGS não validada em 2026-12-03)"
+  },
+  "source": {
+    "arquivo": "g2018u0.bin",
+    "url": "https://www.ngs.noaa.gov/PC_PROD/GEOID18/Format_pc/g2018u0.bin",
+    "bytes": 34297008,
+    "sha256": "66cf840fc1e7b01e8231f3588cab499d0ae72756fa0668db38caad9a3014dc91",
+    "header": {
+      "lat0": 24,
+      "lon0": -130,
+      "latStep": 0.01666666666667,
+      "lonStep": 0.01666666666665,
+      "width": 4201,
+      "height": 2041,
+      "stepArcmin": 1
+    }
+  }
+}

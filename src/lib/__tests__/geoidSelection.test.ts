@@ -31,14 +31,18 @@ const EGM2008: ModelAvailability = {
 
 const EGM2008_NOT_DOWNLOADED: ModelAvailability = { ...EGM2008, downloaded: false };
 
-/** `bytes` é valor de fixture: o manifesto real do GEOID18 entra no S7. */
+/**
+ * `bytes` é valor de fixture: o candidato GEOID18 tem artefato em
+ * `public/geoid/candidates/` (S7), mas fica fora de `GEOID_MANIFESTS` — candidato
+ * não é aplicado como cobertura.
+ */
 const GEOID18: ModelAvailability = {
   id: 'ngs-geoid18',
   binaryId: 'geoid18',
   downloaded: false,
   status: 'candidate',
   bytes: 1_234_567,
-  licenseId: 'NGS-GEOID18-TERMS',
+  licenseId: 'US-GOV-PUBLIC',
 };
 
 const GEOID18_DOWNLOADED: ModelAvailability = { ...GEOID18, downloaded: true };
@@ -132,7 +136,7 @@ describe('geoidSelection — outro país sem aplicar silenciosamente', () => {
     expect(selection.alternatives?.[0]).toMatchObject({
       modelId: 'ngs-geoid18',
       bytes: 1_234_567,
-      licenseId: 'NGS-GEOID18-TERMS',
+      licenseId: 'US-GOV-PUBLIC',
     });
   });
 
@@ -479,7 +483,7 @@ describe('geoidRegistry — derivado do catálogo, manifesto opcional', () => {
     expect(modelMeta('ngs-geoid18')).toMatchObject({
       status: 'candidate',
       downloaded: false,
-      licenseId: 'NGS-GEOID18-TERMS',
+      licenseId: 'US-GOV-PUBLIC',
     });
     expect(modelMeta('ngs-geoid18')).not.toHaveProperty('bytes');
   });

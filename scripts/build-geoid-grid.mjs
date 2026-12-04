@@ -44,9 +44,26 @@ import {
   hasDifferences,
 } from './geoid/brazil.mjs';
 import { ADAPTER_IDS, detectAll, formatNumber, selfTest } from './geoid/adapters/index.mjs';
+import {
+  buildNzGeo1,
+  checkNzArtifact,
+  NZ_GEO1_FILE,
+  NZ_GEO1_MANIFEST,
+  writeNzArtifacts,
+} from './geoid/nz-geoid2016.mjs';
+import {
+  buildUsGeoid18,
+  checkFidelity as checkUsArtifactFidelity,
+  SAMPLE_SEED as US_SAMPLE_SEED,
+  US_GEO1_FILE,
+  US_GEO1_MANIFEST,
+  US_SAMPLE_FIXTURE,
+  writeUsArtifacts,
+} from './geoid/us-geoid18.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const GEOID_DIR = join(ROOT, 'public/geoid');
+const CANDIDATES_DIR = join(GEOID_DIR, 'candidates');
 const BR_GEO1_FILE = join(GEOID_DIR, 'br-hgeohnor2025-v1.geo1');
 const BR_GEO1_MANIFEST = join(GEOID_DIR, 'br-hgeohnor2025-v1.json');
 const BR_GRID_INFO_TS = join(ROOT, 'src/lib/hgeohnor2025GridInfo.ts');
@@ -57,7 +74,9 @@ function usage() {
   console.log(`GEO1 — build e gates de geoides multimodelo
 
   node scripts/build-geoid-grid.mjs --list
-      Lista os binários de public/geoid e o estado do manifesto (bytes/sha256).
+      Lista os binários de public/geoid e de public/geoid/candidates — estes
+      com prefixo candidates/, marca [candidato] e, havendo manifesto ao lado,
+      bytes e binaryId. Candidatos ficam fora do precache e da UI.
 
   node scripts/build-geoid-grid.mjs --roundtrip
       Exercita o writer/leitor internos: layout, valores f32/int16, máscara, σ,
@@ -69,9 +88,24 @@ function usage() {
 
   node scripts/build-geoid-grid.mjs --build <id> [--write]
       Constrói o artefato GEO1 do modelo e imprime bytes/sha256. Sem --write fica
-      em memória; com --write publica o .geo1 + manifesto em public/geoid/ e
-      regenera src/lib/hgeohnor2025GridInfo.ts. Hoje só br (hgeoHNOR2025,
-      a partir do HG25 publicado).
+      em memória; com --write publica o .geo1 + manifesto. Modelos:
+        br           hgeoHNOR2025 (HG25 publicado) → public/geoid/ e
+                     src/lib/hgeohnor2025GridInfo.ts;
+        us-geoid18   GEOID18 CONUS (g2018u0.bin, 1′) decimado a 2′ → candidato
+                     em public/geoid/candidates/ + amostra do gate G1. Não entra
+                     no precache nem na UI;
+        nz-nzgeoid2016
+                     NZGeoid2016 (SID ASCII LINZ, 1′) decimado a 2′ → candidato
+                     em public/geoid/candidates/. O G1 roda no próprio build.
+
+  node scripts/build-geoid-grid.mjs --check-fidelity <id>
+      Reexecuta o gate G1 do candidato já publicado contra a referência decimada:
+        us-geoid18  520 pontos aleatórios (seed 20191125) + 20 nós exatos contra
+                    a fonte decimada em cache ou a fixture portátil; teto
+                    max |Δ| ≤ 1,0 cm e P95 ≤ 0,6 cm;
+        nz-nzgeoid2016
+                    600 pontos aleatórios (seed fixa), 30 nós exatos e 20 nos
+                    dois lados do antimeridiano.
 
   node scripts/build-geoid-grid.mjs --check-equivalence <id>
       Compara o binário de origem com o GEO1 gerado: nós (ζ/σ/máscara),
@@ -306,6 +340,21 @@ function verifyManifest(file, buffer) {
   return digest;
 }
 
+function describeCandidateManifest(file) {
+  const manifestPath = join(CANDIDATES_DIR, file.replace(/\.(?:geo1|bin)$/, '.json'));
+  if (!existsSync(manifestPath)) return 'sem manifesto';
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    const details = [];
+    if (Number.isFinite(manifest.bytes)) details.push(`bytes ${manifest.bytes}`);
+    if (typeof manifest.binaryId === 'string' && manifest.binaryId) details.push(`binaryId ${manifest.binaryId}`);
+    if (manifest.sha256) details.push(`sha256 ${manifest.sha256.slice(0, 12)}…`);
+    return details.length > 0 ? `manifesto ${details.join(' · ')}` : 'manifesto —';
+  } catch {
+    return 'manifesto inválido';
+  }
+}
+
 function commandList() {
   if (!existsSync(GEOID_DIR)) {
     console.log(`public/geoid não existe em ${GEOID_DIR}`);
@@ -314,7 +363,14 @@ function commandList() {
   const files = readdirSync(GEOID_DIR)
     .filter((file) => file.endsWith('.bin') || file.endsWith('.geo1'))
     .sort();
-  console.log(`public/geoid — ${files.length} binário(s)`);
+  const candidateFiles = existsSync(CANDIDATES_DIR)
+    ? readdirSync(CANDIDATES_DIR)
+        .filter((file) => file.endsWith('.bin') || file.endsWith('.geo1'))
+        .sort()
+    : [];
+  console.log(
+    `public/geoid — ${files.length} binário(s) na raiz, ${candidateFiles.length} candidato(s) em candidates/`
+  );
   for (const file of files) {
     const buffer = readFileSync(join(GEOID_DIR, file));
     const magic = buffer.subarray(0, 4).toString('latin1');
@@ -329,6 +385,24 @@ function commandList() {
       }
     }
     console.log(`  ${file.padEnd(28)} ${String(buffer.byteLength).padStart(9)} B  ${magic}  ${manifest}${detail}`);
+  }
+  for (const file of candidateFiles) {
+    const relative = `candidates/${file}`;
+    const buffer = readFileSync(join(CANDIDATES_DIR, file));
+    const magic = buffer.subarray(0, 4).toString('latin1');
+    const manifest = describeCandidateManifest(file);
+    let detail = '';
+    if (magic === 'GEO1') {
+      try {
+        const parsed = readGeo1(buffer);
+        detail = ` · ${parsed.modelCount} modelo(s), ${parsed.gridCount} grade(s)`;
+      } catch (error) {
+        detail = ` · GEO1 inválido: ${error instanceof Error ? error.message : String(error)}`;
+      }
+    }
+    console.log(
+      `  ${relative.padEnd(34)} ${String(buffer.byteLength).padStart(9)} B  ${magic}  ${manifest}${detail}  [candidato]`
+    );
   }
 }
 
@@ -382,7 +456,7 @@ function commandCheck() {
 }
 
 function unsupportedModel(id) {
-  console.error(`Modelo "${id}" não suportado. Adapters desta fatia: br.`);
+  console.error(`Modelo "${id}" não suportado. Modelos desta fatia: br, us-geoid18, nz-nzgeoid2016.`);
   process.exitCode = 2;
 }
 
@@ -508,10 +582,101 @@ function writeBrazilArtifacts(result) {
   return manifest;
 }
 
+function commandBuildUs(write) {
+  const result = buildUsGeoid18();
+  const grid = result.decimated;
+
+  console.log('GEO1 build us-geoid18');
+  console.log(`  fonte:      ${result.source.arquivo} — ${result.source.bytes} B, sha256 ${result.source.sha256}`);
+  console.log(
+    `  decimação:  1′ → 2′ (média de 4 vizinhos), ${grid.width}×${grid.height} (${grid.nodes} nós, ` +
+      `${grid.validNodes} válidos)`
+  );
+  console.log(
+    write
+      ? `  destino:    ${US_GEO1_FILE.replace(ROOT, '')} + ${US_GEO1_MANIFEST.replace(ROOT, '')} + ` +
+          `${US_SAMPLE_FIXTURE.replace(ROOT, '')}`
+      : '  destino:    memória (use --write para publicar o candidato)'
+  );
+  console.log(`  modelo:     ${result.parsed.models[0].id} (${result.parsed.models[0].title})`);
+  console.log(`  bytes:      ${result.bytes}`);
+  console.log(`  sha256:     ${result.sha256}`);
+  console.log(
+    `  G1:         quantização max ${result.stats.quantization.maxCm.toFixed(4)} cm, ` +
+      `P95 ${result.stats.quantization.p95Cm.toFixed(3)} cm (teto 1,0 / 0,6 cm)`
+  );
+  console.log(
+    `  viés 2×2:   max ${result.stats.smoothing.maxCm.toFixed(3)} cm, ` +
+      `P95 ${result.stats.smoothing.p95Cm.toFixed(3)} cm (meia célula a NE; fora do G1)`
+  );
+  if (write) {
+    const { manifest } = writeUsArtifacts(result);
+    console.log(
+      `  manifesto:  ${manifest.arquivo} · binaryId ${manifest.binaryId} · verification ${manifest.verification}`
+    );
+  }
+  if (result.stats.quantization.maxCm > 1.0 || result.stats.quantization.p95Cm > 0.6) {
+    console.error('GEO1 build us-geoid18: FALHOU no gate G1 (quantização acima do teto)');
+    process.exitCode = 1;
+    return;
+  }
+  console.log('GEO1 build us-geoid18: OK');
+}
+
+function commandBuildNz(write) {
+  const result = buildNzGeo1();
+  const grid = result.decimated;
+  const gate = result.fidelity;
+
+  console.log('GEO1 build nz-nzgeoid2016');
+  console.log(
+    `  fonte:      ${result.source.path.replace(ROOT, '')} — ${result.source.bytes} B, sha256 ${result.source.sha256}`
+  );
+  console.log(
+    `  fonte geom: ${result.source.width}×${result.source.height} 1′ (row0 norte, lon ${result.source.lon0}→${result.source.lonEast})`
+  );
+  console.log(
+    `  decimação:  1′ → 2′ (média 2×2), ${grid.width}×${grid.height} (${grid.nodes} nós), ` +
+      `row0 sul / lat0 ${result.grid.lat0} / lon0 ${result.grid.lon0}`
+  );
+  console.log(
+    write
+      ? `  destino:    ${NZ_GEO1_FILE.replace(ROOT, '')} + ${NZ_GEO1_MANIFEST.replace(ROOT, '')}`
+      : '  destino:    memória (use --write para publicar o candidato)'
+  );
+  console.log(`  modelo:     ${result.parsed.models[0].id} (${result.parsed.models[0].title}, ${result.model.datum})`);
+  console.log(`  bytes:      ${result.bytes}`);
+  console.log(`  sha256:     ${result.sha256}`);
+  console.log(
+    `  G1:         ${gate.points} pontos (${gate.randomPoints} aleatórios, ${gate.exactNodes} nós, ` +
+      `${gate.seamPoints} no antimeridiano) — max ${gate.maxDeltaCm.toFixed(3)} cm, ` +
+      `P95 ${gate.p95DeltaCm.toFixed(3)} cm (teto 1,0 / 0,6 cm)`
+  );
+  console.log(
+    `  costura:    180°/-180° Δ ${gate.equivalentAt180Cm.toFixed(6)} cm; ` +
+      `separação mínima entre lados ${gate.seamMinMirrorDeltaCm.toFixed(3)} cm`
+  );
+  if (write) {
+    const { manifest } = writeNzArtifacts(result);
+    console.log(
+      `  manifesto:  ${manifest.arquivo} · binaryId ${manifest.binaryId} · verification ${manifest.verification}`
+    );
+  }
+  console.log('GEO1 build nz-nzgeoid2016: OK');
+}
+
 function commandBuild(id, write) {
   if (!id) {
     console.error('--build exige um <id> de modelo.');
     process.exitCode = 2;
+    return;
+  }
+  if (id === 'nz-nzgeoid2016') {
+    commandBuildNz(write);
+    return;
+  }
+  if (id === 'us-geoid18') {
+    commandBuildUs(write);
     return;
   }
   if (id !== 'br') {
@@ -702,6 +867,137 @@ function commandDetect(file) {
   console.log(`GEO1 detect: ${matches.map((result) => result.id).join(', ')}`);
 }
 
+function commandCheckFidelityNz() {
+  const report = checkNzArtifact();
+  const gate = report.fidelity;
+  let manifest = null;
+  if (existsSync(NZ_GEO1_MANIFEST)) {
+    manifest = JSON.parse(readFileSync(NZ_GEO1_MANIFEST, 'utf8'));
+  }
+
+  console.log('GEO1 check-fidelity nz-nzgeoid2016');
+  console.log(`  artefato:   ${NZ_GEO1_FILE.replace(ROOT, '')} — ${report.bytes} B, sha256 ${report.sha256}`);
+  console.log(
+    `  fonte:      ${report.source.path.replace(ROOT, '')} — ${report.source.bytes} B, sha256 ${report.source.sha256}`
+  );
+  if (manifest) {
+    console.log(
+      `  manifesto:  bytes ${manifest.bytes === report.bytes ? 'OK' : 'DIVERGE'} · ` +
+        `sha256 ${manifest.sha256 === report.sha256 ? 'OK' : 'DIVERGE'} · ` +
+        `verification ${manifest.verification}`
+    );
+  }
+  console.log(
+    `  pontos:     ${gate.randomPoints} aleatórios (seed ${manifest?.gate?.seed ?? 'fixa'}) + ` +
+      `${gate.exactNodes} nós exatos + ${gate.seamPoints} no antimeridiano`
+  );
+  console.log(
+    `  G1:         max |Δ| ${gate.maxDeltaCm.toFixed(3)} cm (teto 1,0) · ` +
+      `P95 ${gate.p95DeltaCm.toFixed(3)} cm (teto 0,6)`
+  );
+  console.log(
+    `  detalhe:    nós max ${gate.exactMaxDeltaCm.toFixed(3)} cm · ` +
+      `antimeridiano max ${gate.seamMaxDeltaCm.toFixed(3)} cm`
+  );
+  console.log(
+    `  antimerid.: 180°/-180° Δ ${gate.equivalentAt180Cm.toFixed(6)} cm · ` +
+      `separação mínima entre lados ${gate.seamMinMirrorDeltaCm.toFixed(3)} cm (prova de não espelhamento)`
+  );
+  if (gate.decimationMaxCm !== null) {
+    console.log(
+      `  decimação:  vs fonte 1′ original max ${gate.decimationMaxCm.toFixed(3)} cm, ` +
+        `P95 ${gate.decimationP95Cm.toFixed(3)} cm (informativo; o G1 é contra a fonte 2′ decimada)`
+    );
+  }
+  if (manifest && (manifest.bytes !== report.bytes || manifest.sha256 !== report.sha256)) {
+    console.error('GEO1 check-fidelity: manifesto não corresponde ao artefato.');
+    process.exitCode = 1;
+    return;
+  }
+  console.log('GEO1 check-fidelity: OK');
+}
+
+function commandCheckFidelityUs() {
+  const report = checkUsArtifactFidelity();
+  const gate = report.fidelity;
+  let manifest = null;
+  if (existsSync(US_GEO1_MANIFEST)) {
+    manifest = JSON.parse(readFileSync(US_GEO1_MANIFEST, 'utf8'));
+  }
+
+  console.log('GEO1 check-fidelity us-geoid18');
+  console.log(`  artefato:   ${US_GEO1_FILE.replace(ROOT, '')} — ${report.bytes} B, sha256 ${report.sha256}`);
+  const reference = report.reference;
+  if (reference.kind === 'source') {
+    console.log(
+      `  fonte:      ${reference.path.replace(ROOT, '')} — ${reference.bytes} B, sha256 ${reference.sha256} (decimada 2′)`
+    );
+  } else {
+    console.log(
+      `  fonte:      ausente; referência portátil ${reference.path.replace(ROOT, '')} — ` +
+        `${reference.bytes} B, sha256 ${reference.sha256} (decimada 2′)`
+    );
+  }
+  if (manifest) {
+    console.log(
+      `  manifesto:  bytes ${manifest.bytes === report.bytes ? 'OK' : 'DIVERGE'} · ` +
+        `sha256 ${manifest.sha256 === report.sha256 ? 'OK' : 'DIVERGE'} · ` +
+        `verification ${manifest.verification}`
+    );
+  }
+  console.log(`  pontos:     ${gate.randomPoints} aleatórios (seed ${US_SAMPLE_SEED}) + ${gate.exactNodes} nós exatos`);
+  console.log(
+    `  G1:         max |Δ| ${gate.maxDeltaCm.toFixed(3)} cm (teto 1,0) · ` +
+      `P95 ${gate.p95DeltaCm.toFixed(3)} cm (teto 0,6)`
+  );
+  if (gate.sourceKind === 'source') {
+    console.log(
+      `  amostra:    ${gate.randomPoints} aleatórios + ${gate.exactNodes} nós exatos — ` +
+        `max ${gate.sampleMaxDeltaCm.toFixed(3)} cm · P95 ${gate.sampleP95DeltaCm.toFixed(3)} cm`
+    );
+  }
+  console.log(
+    `  detalhe:    aleatórios max ${gate.randomMaxDeltaCm.toFixed(3)} cm · ` +
+      `nós exatos max ${gate.exactMaxDeltaCm.toFixed(3)} cm`
+  );
+  if (gate.maskDiffs > 0) {
+    console.log(`  máscara:    ${gate.maskDiffs} nó(s) da referência inválidos no artefato`);
+  }
+  if (manifest && (manifest.bytes !== report.bytes || manifest.sha256 !== report.sha256)) {
+    console.error('GEO1 check-fidelity: manifesto não corresponde ao artefato.');
+    process.exitCode = 1;
+    return;
+  }
+  if (!gate.passed) {
+    console.error(
+      `GEO1 check-fidelity us-geoid18: FALHOU no gate G1 ` +
+        `(max ${gate.maxDeltaCm.toFixed(3)} / P95 ${gate.p95DeltaCm.toFixed(3)} cm; ` +
+        `máscara ${gate.maskDiffs}; teto 1,0 / 0,6 cm).`
+    );
+    process.exitCode = 1;
+    return;
+  }
+  console.log('GEO1 check-fidelity: OK');
+}
+
+function commandCheckFidelity(id) {
+  if (!id) {
+    console.error('--check-fidelity exige um <id> de candidato.');
+    process.exitCode = 2;
+    return;
+  }
+  if (id === 'nz-nzgeoid2016') {
+    commandCheckFidelityNz();
+    return;
+  }
+  if (id === 'us-geoid18') {
+    commandCheckFidelityUs();
+    return;
+  }
+  console.error(`--check-fidelity: "${id}" não tem gate de fidelidade nesta fatia. Hoje: nz-nzgeoid2016, us-geoid18.`);
+  process.exitCode = 2;
+}
+
 function commandSelfTest(id) {
   if (id && !ADAPTER_IDS.includes(id)) {
     console.error(`--self-test: adapter "${id}" desconhecido. Adapters: ${ADAPTER_IDS.join(', ')}.`);
@@ -761,6 +1057,9 @@ async function main() {
         break;
       case '--check-equivalence':
         await commandCheckEquivalence(args[1]);
+        break;
+      case '--check-fidelity':
+        commandCheckFidelity(args[1]);
         break;
       case '--detect':
         commandDetect(args[1]);

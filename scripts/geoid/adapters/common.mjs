@@ -20,7 +20,9 @@
  *   - erro sempre tipado (`GeoidAdapterError` com `reason` estável);
  *   - o parser nunca "conserta" o arquivo: se o layout não casar, falha;
  *   - grades são normalizadas para `ROW0_SOUTH` e longitude em [-180, 180),
- *     que é o referencial canônico do leitor GEO1.
+ *     que é o referencial canônico do leitor GEO1. Exceção documentada:
+ *     `linz-sid` preserva `ROW0_NORTH` (arquivo oficial norte→sul) e o build
+ *     inverte as linhas; `sampleGrid` respeita `orientation` em ambos os casos.
  *
  * `reason` é um dos valores abaixo. Testes usam essa string, não a mensagem.
  */
@@ -111,6 +113,11 @@ export function isDecimalText(text) {
  * `grid.sigma` é `Uint8Array` em centímetros (contrato GEO1) e o resultado
  * sai em metros, unidade das assertions.
  *
+ * `grid.orientation` pode ser `ROW0_NORTH` (linha 0 = latitude máxima) — o
+ * `linz-sid` preserva a orientação do arquivo e o build inverte. A longitude
+ * é enrolada para [-180, 180) antes de virar coluna, então grades que cruzam
+ * o antimeridiano (160°E→190°E) aceitam 179,9°E e 179,9°W sem espelhar.
+ *
  * @param {object} grid
  * @param {number} lat
  * @param {number} lon
@@ -124,7 +131,7 @@ export function sampleGrid(grid, lat, lon, quantity = grid.quantity ?? 'ZETA') {
     return null;
   }
 
-  const row = (lat - lat0) / latStep;
+  const row = grid.orientation === 'ROW0_NORTH' ? (lat0 - lat) / latStep : (lat - lat0) / latStep;
   // Aceita a mesma longitude em 0..360 sem exigir que o chamador normalize.
   let deltaLon = lon - lon0;
   while (deltaLon < -180) deltaLon += 360;
