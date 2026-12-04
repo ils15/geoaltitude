@@ -640,8 +640,161 @@ export function buildNzManifest(result, { sourceZipBytes = null } = {}) {
   };
 }
 
-/** Lê o `.geo1` publicado e reexecuta o G1 contra a fonte. */
-export function checkNzArtifact({ sourcePath = NZ_SOURCE_SID, artifactPath = NZ_GEO1_FILE } = {}) {
+/** Carrega a fixture portátil (sem o SID de 38 MB) e valida a forma mínima. */
+function loadNzFixture({ fixturePath = NZ_SAMPLE_FIXTURE } = {}) {
+  if (!existsSync(fixturePath)) {
+    fail(
+      `fixture portátil ausente em "${fixturePath}". ` +
+        'Baixe nzgeoid2016_sid_0.zip para o cache ou restaure a fixture para rodar o G1.'
+    );
+  }
+  const bytes = readFileSync(fixturePath);
+  let fixture;
+  try {
+    fixture = JSON.parse(bytes.toString('utf8'));
+  } catch (error) {
+    fail(`fixture portátil inválida em "${fixturePath}": ${error instanceof Error ? error.message : String(error)}.`);
+  }
+  assert(fixture?.modelId === NZ_MODEL_ID, `fixture com modelId "${fixture?.modelId}"; esperado ${NZ_MODEL_ID}.`);
+  const grid = fixture.grid;
+  assert(
+    grid && Number.isInteger(grid.width) && Number.isInteger(grid.height) && grid.width > 1 && grid.height > 1,
+    `fixture portátil com grid inválido em "${fixturePath}".`
+  );
+  for (const key of ['points', 'nodes', 'seam']) {
+    assert(Array.isArray(fixture[key]), `fixture portátil sem "${key}" em "${fixturePath}".`);
+  }
+  return {
+    kind: 'fixture',
+    path: fixturePath,
+    bytes: bytes.byteLength,
+    sha256: sha256Hex(bytes),
+    width: grid.width,
+    height: grid.height,
+    fixture,
+  };
+}
+
+/** G1 portátil: compara o artefato com os pontos congelados da fixture. */
+function verifyFidelityPortable({ artifact, reference }) {
+  const { fixture } = reference;
+  assert(
+    artifact.width === reference.width && artifact.height === reference.height,
+    `artefato ${artifact.width}×${artifact.height} ≠ fixture ${reference.width}×${reference.height}.`
+  );
+
+  const maxToleranceCm = fixture.limits?.maxDeltaCm ?? NZ_FIDELITY_LIMITS.maxDeltaCm;
+  const p95ToleranceCm = fixture.limits?.p95DeltaCm ?? NZ_FIDELITY_LIMITS.p95DeltaCm;
+
+  const sample = (lat, lon, label) => {
+    const value = sampleBilinear(artifact, lat, lon);
+    assert(value !== null, `${label} ${lat},${lon} fora da grade do artefato.`);
+    return value;
+  };
+
+  const exact = fixture.nodes.map((node) => {
+    const actual = sample(node.lat, node.lon, `nó ${node.row},${node.col}`);
+    return { row: node.row, col: node.col, deltaCm: Math.abs(actual - node.expected) * 100 };
+  });
+
+  const random = fixture.points.map((point) => {
+    const actual = sample(point.lat, point.lon, 'ponto');
+    return { lat: point.lat, lon: point.lon, deltaCm: Math.abs(actual - point.expected) * 100 };
+  });
+
+  const seam = [];
+  let seamMinMirror = Infinity;
+  for (const point of fixture.seam) {
+    const actual = sample(point.lat, point.lon, 'antimeridiano');
+    const mirror = sample(point.lat, point.mirrorLon, 'antimeridiano espelhado');
+    seamMinMirror = Math.min(seamMinMirror, Math.abs(actual - mirror) * 100);
+    seam.push({ lat: point.lat, lon: point.lon, deltaCm: Math.abs(actual - point.expected) * 100 });
+  }
+
+  let equivalentAt180 = 0;
+  for (const lat of [-25, -35, -45, -55, -60]) {
+    const plus180 = sample(lat, 180, '180°');
+    const minus180 = sample(lat, -180, '-180°');
+    equivalentAt180 = Math.max(equivalentAt180, Math.abs(plus180 - minus180) * 100);
+  }
+
+  const exactDeltas = exact.map((entry) => entry.deltaCm);
+  const randomDeltas = random.map((entry) => entry.deltaCm);
+  const seamDeltas = seam.map((entry) => entry.deltaCm);
+  const all = [...exactDeltas, ...randomDeltas, ...seamDeltas];
+
+  const report = {
+    points: all.length,
+    randomPoints: random.length,
+    exactNodes: exact.length,
+    seamPoints: seam.length,
+    maxDeltaCm: all.length > 0 ? Math.max(...all) : 0,
+    p95DeltaCm: percentile(randomDeltas, 0.95),
+    exactMaxDeltaCm: exactDeltas.length > 0 ? Math.max(...exactDeltas) : 0,
+    seamMaxDeltaCm: seamDeltas.length > 0 ? Math.max(...seamDeltas) : 0,
+    seamMinMirrorDeltaCm: seamMinMirror,
+    equivalentAt180Cm: equivalentAt180,
+    decimationMaxCm: null,
+    decimationP95Cm: null,
+    random,
+    exact,
+    seam,
+  };
+
+  const failures = [];
+  if (report.maxDeltaCm > maxToleranceCm) {
+    failures.push(`max |Δ| ${round(report.maxDeltaCm)} cm > ${maxToleranceCm} cm`);
+  }
+  if (report.p95DeltaCm > p95ToleranceCm) {
+    failures.push(`P95 ${round(report.p95DeltaCm)} cm > ${p95ToleranceCm} cm`);
+  }
+  if (!(report.seamMinMirrorDeltaCm > maxToleranceCm)) {
+    failures.push(
+      `separação mínima entre lados no antimeridiano ${round(report.seamMinMirrorDeltaCm)} cm ` +
+        `≤ ${maxToleranceCm} cm (espelhamento não descartado)`
+    );
+  }
+  if (report.equivalentAt180Cm !== 0) {
+    failures.push(`180°/-180° diferem em ${round(report.equivalentAt180Cm)} cm (coluna duplicada?)`);
+  }
+  if (failures.length > 0) fail(`G1 NZGeoid2016 (fixture): ${failures.join('; ')}.`);
+  return report;
+}
+
+/** Lê o `.geo1` publicado e reexecuta o G1 contra a fixture portátil. */
+export function checkNzArtifactPortable({ artifactPath = NZ_GEO1_FILE, fixturePath = NZ_SAMPLE_FIXTURE } = {}) {
+  if (!existsSync(artifactPath)) fail(`artefato ausente em "${artifactPath}" (rode --build nz-nzgeoid2016 --write).`);
+  const buffer = readFileSync(artifactPath);
+  const parsed = readGeo1(buffer);
+  const artifact = artifactGrid(parsed);
+  const reference = loadNzFixture({ fixturePath });
+  const fidelity = verifyFidelityPortable({ artifact, reference });
+  return {
+    bytes: buffer.byteLength,
+    sha256: sha256Hex(buffer),
+    parsed,
+    reference,
+    fidelity,
+  };
+}
+
+/**
+ * Lê o `.geo1` publicado e reexecuta o G1.
+ *
+ * Prefere a fonte oficial em cache; sem ela, cai para a fixture portátil.
+ * Com `portable: true` a fixture é forçada mesmo com a fonte presente.
+ */
+export function checkNzArtifact({ sourcePath = NZ_SOURCE_SID, artifactPath = NZ_GEO1_FILE, portable = false } = {}) {
+  if (portable) return checkNzArtifactPortable({ artifactPath });
+  if (!existsSync(sourcePath) && existsSync(NZ_SAMPLE_FIXTURE)) {
+    return checkNzArtifactPortable({ artifactPath });
+  }
+  if (!existsSync(sourcePath) && !existsSync(NZ_SAMPLE_FIXTURE)) {
+    fail(
+      `nem fonte em "${sourcePath}" nem fixture em "${NZ_SAMPLE_FIXTURE}" estão disponíveis. ` +
+        'Baixe nzgeoid2016_sid_0.zip para o cache ou restaure a fixture para rodar o G1.'
+    );
+  }
   if (!existsSync(artifactPath)) fail(`artefato ausente em "${artifactPath}" (rode --build nz-nzgeoid2016 --write).`);
   const buffer = readFileSync(artifactPath);
   const parsed = readGeo1(buffer);
@@ -655,6 +808,7 @@ export function checkNzArtifact({ sourcePath = NZ_SOURCE_SID, artifactPath = NZ_
     decimated,
     fidelity,
     source,
+    reference: { kind: 'source', path: sourcePath, bytes: source.bytes, sha256: source.sha256 },
   };
 }
 

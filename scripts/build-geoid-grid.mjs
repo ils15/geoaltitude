@@ -63,7 +63,6 @@ import {
 import {
   AU_GEO1_FILE,
   AU_GEO1_MANIFEST,
-  AU_SOURCE_GSB,
   buildAuGeo1,
   checkAuArtifact,
   writeAuArtifacts,
@@ -111,14 +110,17 @@ function usage() {
                      onshore/offshore (−999 = mar) → candidato em
                      public/geoid/candidates/. O G1 roda no próprio build.
 
-  node scripts/build-geoid-grid.mjs --check-fidelity <id>
-      Reexecuta o gate G1 do candidato já publicado contra a referência decimada:
-        us-geoid18  520 pontos aleatórios (seed 20191125) + 20 nós exatos contra
-                    a fonte decimada em cache ou a fixture portátil; teto
+  node scripts/build-geoid-grid.mjs --check-fidelity <id> [--portable|--fixture]
+      Reexecuta o gate G1 do candidato já publicado contra a referência decimada.
+      Sem flag, prefere a fonte oficial em cache e cai para a fixture portátil
+      quando ela não existe. Com --portable (ou --fixture), força a fixture
+      commitada em src/lib/__tests__/fixtures/ — é o modo do CI, sem cache.
+      A saída declara origem: fonte|fixture; fonte e fixture ausentes é erro.
+        us-geoid18  520 pontos aleatórios (seed 20191125) + 20 nós exatos; teto
                     max |Δ| ≤ 1,0 cm e P95 ≤ 0,6 cm;
         nz-nzgeoid2016
-                    600 pontos aleatórios (seed fixa), 30 nós exatos e 20 nos
-                    dois lados do antimeridiano.
+                    600 pontos aleatórios contra a fonte (520 na fixture), seed
+                    fixa, 30 nós exatos e 20 nos dois lados do antimeridiano.
         au-ausgeoid2020
                     600 pontos aleatórios (seed fixa), 30 nós e 20 nós de costa
                     com máscara conferida nó a nó; teto max |Δ| ≤ 1,5 cm e
@@ -938,9 +940,10 @@ function commandDetect(file) {
   console.log(`GEO1 detect: ${matches.map((result) => result.id).join(', ')}`);
 }
 
-function commandCheckFidelityNz() {
-  const report = checkNzArtifact();
+function commandCheckFidelityNz(portable = false) {
+  const report = checkNzArtifact({ portable });
   const gate = report.fidelity;
+  const reference = report.reference ?? report.source;
   let manifest = null;
   if (existsSync(NZ_GEO1_MANIFEST)) {
     manifest = JSON.parse(readFileSync(NZ_GEO1_MANIFEST, 'utf8'));
@@ -948,8 +951,10 @@ function commandCheckFidelityNz() {
 
   console.log('GEO1 check-fidelity nz-nzgeoid2016');
   console.log(`  artefato:   ${NZ_GEO1_FILE.replace(ROOT, '')} — ${report.bytes} B, sha256 ${report.sha256}`);
+  console.log(`  origem:     ${reference.kind}`);
   console.log(
-    `  fonte:      ${report.source.path.replace(ROOT, '')} — ${report.source.bytes} B, sha256 ${report.source.sha256}`
+    `  fonte:      ${reference.path.replace(ROOT, '')} — ${reference.bytes} B, sha256 ${reference.sha256}` +
+      (reference.kind === 'fixture' ? ' (fixture portátil decimada 2′)' : ' (fonte decimada 2′)')
   );
   if (manifest) {
     console.log(
@@ -988,8 +993,8 @@ function commandCheckFidelityNz() {
   console.log('GEO1 check-fidelity: OK');
 }
 
-function commandCheckFidelityUs() {
-  const report = checkUsArtifactFidelity();
+function commandCheckFidelityUs(portable = false) {
+  const report = checkUsArtifactFidelity({ portable });
   const gate = report.fidelity;
   let manifest = null;
   if (existsSync(US_GEO1_MANIFEST)) {
@@ -999,16 +1004,11 @@ function commandCheckFidelityUs() {
   console.log('GEO1 check-fidelity us-geoid18');
   console.log(`  artefato:   ${US_GEO1_FILE.replace(ROOT, '')} — ${report.bytes} B, sha256 ${report.sha256}`);
   const reference = report.reference;
-  if (reference.kind === 'source') {
-    console.log(
-      `  fonte:      ${reference.path.replace(ROOT, '')} — ${reference.bytes} B, sha256 ${reference.sha256} (decimada 2′)`
-    );
-  } else {
-    console.log(
-      `  fonte:      ausente; referência portátil ${reference.path.replace(ROOT, '')} — ` +
-        `${reference.bytes} B, sha256 ${reference.sha256} (decimada 2′)`
-    );
-  }
+  console.log(`  origem:     ${reference.kind}`);
+  console.log(
+    `  fonte:      ${reference.path.replace(ROOT, '')} — ${reference.bytes} B, sha256 ${reference.sha256}` +
+      (reference.kind === 'source' ? ' (fonte decimada 2′)' : ' (fixture portátil decimada 2′)')
+  );
   if (manifest) {
     console.log(
       `  manifesto:  bytes ${manifest.bytes === report.bytes ? 'OK' : 'DIVERGE'} · ` +
@@ -1051,9 +1051,10 @@ function commandCheckFidelityUs() {
   console.log('GEO1 check-fidelity: OK');
 }
 
-function commandCheckFidelityAu() {
-  const report = checkAuArtifact();
+function commandCheckFidelityAu(portable = false) {
+  const report = checkAuArtifact({ portable });
   const gate = report.fidelity;
+  const reference = report.reference ?? report.source;
   let manifest = null;
   if (existsSync(AU_GEO1_MANIFEST)) {
     manifest = JSON.parse(readFileSync(AU_GEO1_MANIFEST, 'utf8'));
@@ -1061,8 +1062,10 @@ function commandCheckFidelityAu() {
 
   console.log('GEO1 check-fidelity au-ausgeoid2020');
   console.log(`  artefato:   ${AU_GEO1_FILE.replace(ROOT, '')} — ${report.bytes} B, sha256 ${report.sha256}`);
+  console.log(`  origem:     ${reference.kind}`);
   console.log(
-    `  fonte:      ${AU_SOURCE_GSB.replace(ROOT, '')} — ${report.source.bytes} B, sha256 ${report.source.sha256}`
+    `  fonte:      ${reference.path.replace(ROOT, '')} — ${reference.bytes} B, sha256 ${reference.sha256}` +
+      (reference.kind === 'source' ? ' (fonte decimada 4′)' : ' (fixture portátil decimada 4′)')
   );
   if (manifest) {
     console.log(
@@ -1100,22 +1103,22 @@ function commandCheckFidelityAu() {
   console.log('GEO1 check-fidelity: OK');
 }
 
-function commandCheckFidelity(id) {
+function commandCheckFidelity(id, portable = false) {
   if (!id) {
     console.error('--check-fidelity exige um <id> de candidato.');
     process.exitCode = 2;
     return;
   }
   if (id === 'nz-nzgeoid2016') {
-    commandCheckFidelityNz();
+    commandCheckFidelityNz(portable);
     return;
   }
   if (id === 'us-geoid18') {
-    commandCheckFidelityUs();
+    commandCheckFidelityUs(portable);
     return;
   }
   if (id === 'au-ausgeoid2020') {
-    commandCheckFidelityAu();
+    commandCheckFidelityAu(portable);
     return;
   }
   console.error(
@@ -1185,7 +1188,7 @@ async function main() {
         await commandCheckEquivalence(args[1]);
         break;
       case '--check-fidelity':
-        commandCheckFidelity(args[1]);
+        commandCheckFidelity(args[1], args.includes('--portable') || args.includes('--fixture'));
         break;
       case '--detect':
         commandDetect(args[1]);

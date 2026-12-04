@@ -47,6 +47,13 @@ Rode sempre a fatia do arquivo alterado (`npm run test:slice src/lib/__tests__/<
 `npm run e2e` e `npm run release:check` ficam reservados ao gate de release. Teste novo entra junto com a mudança de
 comportamento — RED antes do edit, GREEN depois.
 
+## Commits
+
+- Cada commit precisa compilar e passar `npm run verify` sozinho. Ao dividir trabalho, ordene por dependência de tipo: um enum/tipo novo nasce **antes** do commit que o usa.
+- Caso real (v1.5.0): `feat(geoid): UI multi-modelo` usou `heightType: 'local-datum'`, adicionado só no commit seguinte `chore(geoid): catálogo…`. Resultado: `TS2367` nos runs intermediários (`6972e7e`, `5195d73`), bisseção quebrada e `revert` do primeiro impossível sem quebrar a árvore.
+- Regra prática: liste as dependências de tipo ao planejar o split e ordene por elas; se dois commits são inseparáveis, junte-os em um só em vez de publicar história quebrada.
+- Nunca corrija com `force-push` em `main`: publique um commit corretivo e registre a lição.
+
 ## Discussão e decisões
 
 Divergência de domínio (geodésia, PWA/offline, release) vai para o canal `swarm`, thread `geoaltitude-roster`, antes de

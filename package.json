@@ -24,6 +24,7 @@
     "check:docs": "node scripts/check-docs.mjs",
     "check:geoid": "node --experimental-strip-types scripts/geoid/check-catalog.mjs",
     "check:fidelity": "node scripts/build-geoid-grid.mjs --check-fidelity us-geoid18 && node scripts/build-geoid-grid.mjs --check-fidelity nz-nzgeoid2016 && node scripts/build-geoid-grid.mjs --check-fidelity au-ausgeoid2020",
+    "check:fidelity:portable": "node scripts/build-geoid-grid.mjs --check-fidelity us-geoid18 --portable && node scripts/build-geoid-grid.mjs --check-fidelity nz-nzgeoid2016 --portable && node scripts/build-geoid-grid.mjs --check-fidelity au-ausgeoid2020 --portable",
     "release:check": "node scripts/release-check.mjs"
   },
   "dependencies": {

@@ -41,6 +41,8 @@ jobs:
       - run: npm run build -- --base=/geoaltitude/
       - name: Bundle budget + invariantes offline
         run: npm run check:bundle
+      - name: Gate de fidelidade portátil (US/NZ/AU por fixture, sem cache)
+        run: npm run check:fidelity:portable
       - name: Instalar Chromium do Playwright
         run: npx playwright install --with-deps chromium
       - name: E2E offline da grade HG25 (build + preview, service worker)

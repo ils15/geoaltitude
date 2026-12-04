@@ -47,6 +47,8 @@ O workflow reutilizável executa, nesta ordem: `npm ci`, `npm run verify` (typec
 
 O job `build` do CI roda `npm ci`, `npm run build -- --base=/geoaltitude/` (o subdiretório do GitHub Pages) e `npm run check:bundle`, nessa ordem — o orçamento só faz sentido sobre um `dist/` recém-gerado.
 
+Gate de fidelidade: `check:fidelity:portable` (CI, `--portable`, compara US/NZ/AU contra a fixture commitada em `src/lib/__tests__/fixtures/`, sem cache) separa-se de `check:fidelity` (local, prefere a fonte oficial em `scripts/.cache/geoid` e só cai para a fixture quando ela não existe).
+
 ### 2.2 Arquivos que mudam numa release
 
 | Arquivo             | Mudança                                  |

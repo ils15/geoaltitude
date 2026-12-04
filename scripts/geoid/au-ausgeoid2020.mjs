@@ -864,8 +864,163 @@ export function buildAuManifest(result) {
   };
 }
 
-/** Lê o `.geo1` publicado e reexecuta o G1 contra a fonte em cache. */
-export function checkAuArtifact({ sourcePath = AU_SOURCE_GSB, artifactPath = AU_GEO1_FILE } = {}) {
+/** Carrega a fixture portátil (sem o GSB de 247 MB) e valida a forma mínima. */
+function loadAuFixture({ fixturePath = AU_SAMPLE_FIXTURE } = {}) {
+  if (!existsSync(fixturePath)) {
+    fail(
+      `fixture portátil ausente em "${fixturePath}". ` +
+        'Baixe AUSGeoid2020_20180201.gsb para o cache ou restaure a fixture para rodar o G1.'
+    );
+  }
+  const bytes = readFileSync(fixturePath);
+  let fixture;
+  try {
+    fixture = JSON.parse(bytes.toString('utf8'));
+  } catch (error) {
+    fail(`fixture portátil inválida em "${fixturePath}": ${error instanceof Error ? error.message : String(error)}.`);
+  }
+  assert(fixture?.modelId === AU_MODEL_ID, `fixture com modelId "${fixture?.modelId}"; esperado ${AU_MODEL_ID}.`);
+  const grid = fixture.grid;
+  assert(
+    grid && Number.isInteger(grid.width) && Number.isInteger(grid.height) && grid.width > 1 && grid.height > 1,
+    `fixture portátil com grid inválido em "${fixturePath}".`
+  );
+  for (const key of ['points', 'nodes', 'coast']) {
+    assert(Array.isArray(fixture[key]), `fixture portátil sem "${key}" em "${fixturePath}".`);
+  }
+  return {
+    kind: 'fixture',
+    path: fixturePath,
+    bytes: bytes.byteLength,
+    sha256: sha256Hex(bytes),
+    width: grid.width,
+    height: grid.height,
+    fixture,
+  };
+}
+
+/** Índice do nó mais próximo de (lat, lon) no referencial do artefato. */
+function nodeIndexAt(artifact, lat, lon) {
+  const row = Math.round((lat - artifact.lat0) / artifact.latStep);
+  const col = Math.round(wrapDeltaLon(lon - artifact.lon0) / artifact.lonStep);
+  if (row < 0 || row >= artifact.height || col < 0 || col >= artifact.width) return -1;
+  return row * artifact.width + col;
+}
+
+/** G1 portátil: compara o artefato com os pontos congelados da fixture. */
+function verifyFidelityPortable({ artifact, reference }) {
+  const { fixture } = reference;
+  assert(
+    artifact.width === reference.width && artifact.height === reference.height,
+    `artefato ${artifact.width}×${artifact.height} ≠ fixture ${reference.width}×${reference.height}.`
+  );
+
+  let validNodes = 0;
+  for (let node = 0; node < artifact.valid.length; node += 1) {
+    if (artifact.valid[node] === 1) validNodes += 1;
+  }
+  const maskDiffs = fixture.grid.validNodes === validNodes ? 0 : Math.abs(fixture.grid.validNodes - validNodes);
+
+  const maxToleranceCm = fixture.limits?.maxDeltaCm ?? AU_FIDELITY_LIMITS.maxDeltaCm;
+  const p95ToleranceCm = fixture.limits?.p95DeltaCm ?? AU_FIDELITY_LIMITS.p95DeltaCm;
+
+  const exact = fixture.nodes.map((node) => {
+    const index = node.row * artifact.width + node.col;
+    assert(artifact.valid[index] === 1, `nó ${node.row},${node.col} mascarado no artefato.`);
+    const actual = artifact.values[index];
+    return { row: node.row, col: node.col, deltaCm: Math.abs(actual - node.expected) * 100 };
+  });
+
+  const random = fixture.points.map((point) => {
+    const actual = sampleMasked(artifact, point.lat, point.lon);
+    assert(actual !== null, `ponto ${point.lat},${point.lon} caiu em máscara inválida.`);
+    return { lat: point.lat, lon: point.lon, deltaCm: Math.abs(actual - point.expected) * 100 };
+  });
+
+  let coastMaskDiffs = 0;
+  const coast = fixture.coast.map((node) => {
+    const index = node.row * artifact.width + node.col;
+    const deltaCm = Math.abs(artifact.values[index] - node.expected) * 100;
+    for (const neighbor of node.invalidNeighbors) {
+      const neighborIndex = nodeIndexAt(artifact, neighbor.lat, neighbor.lon);
+      if (neighborIndex >= 0 && artifact.valid[neighborIndex] !== 0) coastMaskDiffs += 1;
+    }
+    return { row: node.row, col: node.col, deltaCm, checkedInvalid: node.invalidNeighbors.length };
+  });
+
+  const exactDeltas = exact.map((entry) => entry.deltaCm);
+  const randomDeltas = random.map((entry) => entry.deltaCm);
+  const coastDeltas = coast.map((entry) => entry.deltaCm);
+  const all = [...exactDeltas, ...randomDeltas, ...coastDeltas];
+
+  const report = {
+    points: all.length,
+    randomPoints: random.length,
+    exactNodes: exact.length,
+    coastPoints: coast.length,
+    maskDiffs,
+    coastMaskDiffs,
+    maxDeltaCm: all.length > 0 ? Math.max(...all) : 0,
+    p95DeltaCm: percentile(all, 0.95),
+    exactMaxDeltaCm: exactDeltas.length > 0 ? Math.max(...exactDeltas) : 0,
+    randomMaxDeltaCm: randomDeltas.length > 0 ? Math.max(...randomDeltas) : 0,
+    randomP95DeltaCm: percentile(randomDeltas, 0.95),
+    coastMaxDeltaCm: coastDeltas.length > 0 ? Math.max(...coastDeltas) : 0,
+    decimationMaxCm: null,
+    decimationP95Cm: null,
+    random,
+    exact,
+    coast,
+  };
+
+  const failures = [];
+  if (report.maskDiffs !== 0) failures.push(`máscara com ${report.maskDiffs} nó(s) divergente(s)`);
+  if (report.coastMaskDiffs !== 0)
+    failures.push(`costa com ${report.coastMaskDiffs} vizinho(s) mascarado(s) divergente(s)`);
+  if (report.maxDeltaCm > maxToleranceCm) {
+    failures.push(`max |Δ| ${round(report.maxDeltaCm)} cm > ${maxToleranceCm} cm`);
+  }
+  if (report.p95DeltaCm > p95ToleranceCm) {
+    failures.push(`P95 ${round(report.p95DeltaCm)} cm > ${p95ToleranceCm} cm`);
+  }
+  if (failures.length > 0) fail(`G1 AUSGeoid2020 (fixture): ${failures.join('; ')}.`);
+  return report;
+}
+
+/** Lê o `.geo1` publicado e reexecuta o G1 contra a fixture portátil. */
+export function checkAuArtifactPortable({ artifactPath = AU_GEO1_FILE, fixturePath = AU_SAMPLE_FIXTURE } = {}) {
+  if (!existsSync(artifactPath)) fail(`artefato ausente em "${artifactPath}" (rode --build au-ausgeoid2020 --write).`);
+  const buffer = readFileSync(artifactPath);
+  const parsed = readGeo1(buffer);
+  const artifact = artifactGrid(parsed);
+  const reference = loadAuFixture({ fixturePath });
+  const fidelity = verifyFidelityPortable({ artifact, reference });
+  return {
+    bytes: buffer.byteLength,
+    sha256: sha256Hex(buffer),
+    parsed,
+    reference,
+    fidelity,
+  };
+}
+
+/**
+ * Lê o `.geo1` publicado e reexecuta o G1.
+ *
+ * Prefere a fonte oficial em cache; sem ela, cai para a fixture portátil.
+ * Com `portable: true` a fixture é forçada mesmo com a fonte presente.
+ */
+export function checkAuArtifact({ sourcePath = AU_SOURCE_GSB, artifactPath = AU_GEO1_FILE, portable = false } = {}) {
+  if (portable) return checkAuArtifactPortable({ artifactPath });
+  if (!existsSync(sourcePath) && existsSync(AU_SAMPLE_FIXTURE)) {
+    return checkAuArtifactPortable({ artifactPath });
+  }
+  if (!existsSync(sourcePath) && !existsSync(AU_SAMPLE_FIXTURE)) {
+    fail(
+      `nem fonte em "${sourcePath}" nem fixture em "${AU_SAMPLE_FIXTURE}" estão disponíveis. ` +
+        'Baixe AUSGeoid2020_20180201.gsb para o cache ou restaure a fixture para rodar o G1.'
+    );
+  }
   if (!existsSync(artifactPath)) fail(`artefato ausente em "${artifactPath}" (rode --build au-ausgeoid2020 --write).`);
   const buffer = readFileSync(artifactPath);
   const parsed = readGeo1(buffer);
@@ -881,6 +1036,7 @@ export function checkAuArtifact({ sourcePath = AU_SOURCE_GSB, artifactPath = AU_
     sourceGrid,
     decimated,
     fidelity,
+    reference: { kind: 'source', path: sourcePath, bytes: source.bytes, sha256: source.sha256 },
   };
 }
 
@@ -900,5 +1056,6 @@ export default {
   buildAuManifest,
   buildAuSampleFixture,
   checkAuArtifact,
+  checkAuArtifactPortable,
   writeAuArtifacts,
 };

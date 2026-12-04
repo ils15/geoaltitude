@@ -603,10 +603,11 @@ function loadFixtureReference() {
  * Reexecuta o G1 do candidato US contra a grade 2′ decimada.
  *
  * Prefere a fonte oficial em cache (decimação recalculada); se ela não existir,
- * cai para a fixture portátil. Fonte e fixture ausentes é erro — o gate nunca
- * passa em silêncio por falta de referência.
+ * cai para a fixture portátil. Com `portable: true` a fixture é forçada mesmo
+ * com a fonte presente (é o modo do CI). Fonte e fixture ausentes é erro — o
+ * gate nunca passa em silêncio por falta de referência.
  */
-export function checkFidelity({ sourcePath = US_SOURCE_BIN, artifactPath = US_GEO1_FILE } = {}) {
+export function checkFidelity({ sourcePath = US_SOURCE_BIN, artifactPath = US_GEO1_FILE, portable = false } = {}) {
   if (!existsSync(artifactPath)) fail(`artefato ausente em "${artifactPath}" (rode --build us-geoid18 --write).`);
   const buffer = readFileSync(artifactPath);
   const parsed = readGeo1(buffer);
@@ -614,13 +615,13 @@ export function checkFidelity({ sourcePath = US_SOURCE_BIN, artifactPath = US_GE
   if (!grid) fail('artefato sem grades.');
 
   let reference;
-  if (existsSync(sourcePath)) {
+  if (!portable && existsSync(sourcePath)) {
     reference = loadSourceReference(sourcePath);
   } else if (existsSync(US_SAMPLE_FIXTURE)) {
     reference = loadFixtureReference();
   } else {
     fail(
-      `fonte ausente em "${sourcePath}" e fixture ausente em "${US_SAMPLE_FIXTURE}". ` +
+      `nem fonte em "${sourcePath}" nem fixture em "${US_SAMPLE_FIXTURE}" estão disponíveis. ` +
         `Baixe ${US_SOURCE_URL} (${US_SOURCE_BYTES} B) para scripts/.cache/geoid/g2018u0.bin ` +
         'ou restaure a fixture para rodar o G1.'
     );
