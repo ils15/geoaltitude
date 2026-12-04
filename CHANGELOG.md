@@ -3,6 +3,42 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e
 versionamento [SemVer](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`).
 
+## [1.5.0] — 2026-12-03
+
+De um modelo só para uma camada multi-modelo: a UI mostra o desfecho do resolvedor antes de qualquer
+consulta e três candidatos estrangeiros entram com fidelidade medida contra a fonte oficial — fora do
+precache e sem download automático.
+
+### Adicionado
+
+- UI multi-modelo com [`GeoidModelPicker`](src/components/GeoidModelPicker.tsx), [`GeoidModelOptionCard`](src/components/GeoidModelOptionCard.tsx) e [`GeoidModelStatus`](src/components/GeoidModelStatus.tsx): quatro grupos (oficial · experimentais · globais · indisponíveis), rótulo da altura resultante por modelo (normal REALT-2018, ortométrica NAVD88/MSL, normal NZVD2016, AHD local) e os desfechos do resolvedor anunciados em `role="status"`.
+- Resolvedor de modelo com cobertura injetada e seis desfechos — `in-coverage`, `out-of-coverage`, `suggest-download`, `suggest-other-model`, `global-fallback` e `no-model` — atrás de [`src/lib/geoidModelOptions.ts`](src/lib/geoidModelOptions.ts), que não escolhe modelo sozinho.
+- Três **candidatos** com fidelidade medida contra a fonte oficial, todos `fidelity-only`: EUA GEOID18 (`max 0,500 cm` · `P95 0,475 cm`), NZ NZGeoid2016 (`0,492` · `0,368`) e AU AUSGeoid2020 (`0,477` · `0,386`), em `public/geoid/candidates/`, fora do precache e sem download automático.
+- Adapters de fonte com detecção exclusiva por magic/layout — `byn`, `gtx`, `isg-asc`, `ibge-asc`, `linz-sid` (**ASCII** da LINZ, não MrSID), `ngs-bin` e `ntv2` — com fixtures canário em [`scripts/geoid/__fixtures__/`](scripts/geoid/__fixtures__/).
+- `check:fidelity` no `release:check`, executando os gates G1 dos três candidatos antes do build ([`scripts/release-check.mjs`](scripts/release-check.mjs)).
+- Gate portátil do AU em [`src/lib/__tests__/auAusgeoid2020Fidelity.test.ts`](src/lib/__tests__/auAusgeoid2020Fidelity.test.ts), com fixture decimada, somado aos gates portáteis de US e NZ.
+
+### Alterado
+
+- `GeoidHeightType` ganhou `local-datum`: o AHD não é ortométrica, e chamar a separação do AUSGeoid2020 de geoide global misturaria datum regional com EGM2008/GEOID18.
+- O catálogo passou de `ga-ausgeoid2020` para `au-ausgeoid2020`, com grandeza `S`, datum AHD (GDA2020), resolução embarcada 4′ e artefato de 2.053.413 B.
+- Os testes portáteis dos três candidatos entram na suíte do `verify`; o gate de release passa a exigir `check:fidelity` além de `check:geoid`.
+- Docs atualizados: [`docs/geoides/CANDIDATOS.md`](docs/geoides/CANDIDATOS.md), [`docs/geoides/ADAPTERS.md`](docs/geoides/ADAPTERS.md), [`docs/ARQUITETURA.md`](docs/ARQUITETURA.md) e [`docs/RELEASE.md`](docs/RELEASE.md).
+
+### Corrigido
+
+- Botão habilitado quando o desfecho apontava para modelo diferente do selecionado — prometia EGM2008 e consultava o IBGE.
+- Selo "Experimental" ausente no bloco de desfecho.
+- Atribuição CC BY não exibida no card do modelo.
+- `H`, o valor de N e o chip de origem sobreviviam à troca de modelo ou de coordenada; agora a consulta anterior é invalidada e respostas atrasadas são descartadas.
+- Estado morto no lote: o modelo escolhido participa do bloqueio do processar em vez de ser write-only.
+- Rótulo "MSL do EGM96" aplicado a modelos que não são EGM96.
+
+### Nota
+
+- A Austrália exigiu **247 MB** de download e **três correções** no NTv2 (oeste-positivo, unidade `metre`, registro `END`); o Canadá permanece indisponível pelo WAF do NRCan.
+- IBGE e NGA seguem `unverified` com `actionRequired`; a consulta formal ao IBGE está versionada em [`docs/geoides/CONSULTA-IBGE.md`](docs/geoides/CONSULTA-IBGE.md).
+
 ## [1.4.0] — 2026-12-03
 
 A grade offline deixa de ser um formato de um modelo só: o `GEO1` embarca o
