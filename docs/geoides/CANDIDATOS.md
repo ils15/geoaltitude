@@ -66,14 +66,14 @@ Um booleano mentiria: `unverified` não é "livre" nem "proibido", é "não sabe
 | **oráculo de paridade**          | API oficial hgeoHNOR × grade HG25: 263.088 nós com 0 diferenças + 127 fixtures de paridade                                                             |
 | **status**                       | `shipped`                                                                                                                                              |
 | **motivo**                       | modelo oficial do Brasil, já em produção via API e grade local                                                                                         |
-| **actionRequired**               | consultar o IBGE sobre licença de redistribuição; consulta preparada em 2026-12-03 em `docs/geoides/CONSULTA-IBGE.md`, aguardando resposta             |
+| **actionRequired**               | consultar o IBGE sobre licença de redistribuição; consulta preparada em 2026-12-03 em [`CONSULTA-IBGE.md`](CONSULTA-IBGE.md), aguardando resposta      |
 
 **A exceção declarada.** Este é o único caso aceito de `shipped` + `unverified`: a pendência está
 nomeada em `actionRequired`. Remover o campo quebra o teste (`shipped-unverified-without-action`) e
 o `check:geoid`. Publicidade de arquivo não é licença — a frase do IBGE diz que os arquivos são
 acessíveis, não que uma obra derivada (a grade HG25) pode ser redistribuída. A consulta formal está em
-`CONSULTA-IBGE.md` (em preparação, entra em commit próprio junto do ADR), com cinco perguntas
-objetivas e o plano de ação para cada resposta.
+[`CONSULTA-IBGE.md`](CONSULTA-IBGE.md), com cinco perguntas objetivas e o plano de ação para cada
+resposta.
 
 ## 2. `egm2008` — EGM2008
 

@@ -147,7 +147,7 @@ export const GEOID_CATALOG = [
     status: 'shipped',
     note: 'Modelo oficial do Brasil, já em produção via API e grade local.',
     actionRequired:
-      'Consultar o IBGE sobre licença de redistribuição de obra derivada; consulta formal preparada em 2026-12-03 em docs/geoides/CONSULTA-IBGE.md, aguardando resposta — enquanto isso a redistribuição permanece unverified.',
+      'Consultar o IBGE sobre licença de redistribuição de obra derivada; consulta formal de 2026-12-03 versionada em docs/geoides/CONSULTA-IBGE.md, aguardando resposta — enquanto isso a redistribuição permanece unverified.',
   },
   {
     id: 'egm2008',
